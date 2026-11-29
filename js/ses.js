@@ -3,11 +3,16 @@
 // Anahtar koda gömülmez: hane kaydında (sadece hane üyelerinin okuyabildiği Firestore belgesinde) durur.
 
 // ---------- Kayıt (MediaRecorder yerine ham PCM: iOS'ta daha güvenilir) ----------
-export async function kayitBaslat() {
-  const akis = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+let ctx = null;
+export function sesKilidiAc() {
   const AC = window.AudioContext || window.webkitAudioContext;
-  const ctx = new AC();
-  if (ctx.state === 'suspended') await ctx.resume();
+  if (!ctx || ctx.state === 'closed') ctx = new AC();
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
+}
+export async function kayitBaslat() {
+  sesKilidiAc();
+  const akis = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+  if (ctx.state !== 'running') await ctx.resume().catch(() => {});
   const kaynak = ctx.createMediaStreamSource(akis);
   const isleyici = ctx.createScriptProcessor(4096, 1, 1);
   const parcalar = [];
@@ -18,11 +23,9 @@ export async function kayitBaslat() {
     async durdur() {
       isleyici.disconnect(); kaynak.disconnect();
       akis.getTracks().forEach((t) => t.stop());
-      const hz = ctx.sampleRate;
-      await ctx.close().catch(() => {});
-      return wavYap(parcalar, hz, 16000);
+      return wavYap(parcalar, ctx.sampleRate, 16000);
     },
-    iptal() { try { isleyici.disconnect(); kaynak.disconnect(); } catch {} akis.getTracks().forEach((t) => t.stop()); ctx.close().catch(() => {}); },
+    iptal() { try { isleyici.disconnect(); kaynak.disconnect(); } catch {} akis.getTracks().forEach((t) => t.stop()); },
   };
 }
 

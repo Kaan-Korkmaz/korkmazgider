@@ -10,7 +10,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, grupBul } from './parser.js';
 
-const SURUM = '1.5.0';
+const SURUM = '1.6.0';
 
 // ---------- Firebase ----------
 const fb = initializeApp(firebaseConfig);
@@ -80,19 +80,20 @@ function halka(dilimler, boy = 120, kalin = 16, ortaUst = '', ortaAlt = '') {
   </svg>`;
 }
 const IKON = {
-  ana: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>',
+  ana: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/></svg>',
   rapor: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg>',
   sabit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19M6.5 15h4"/></svg>',
   ayar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>',
   arti: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   geri: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
+  kayitlar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>',
   goz: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
   gozKapali: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.8 3.7M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/></svg>',
   mik: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg>',
 };
 
 let toastZ;
-function toast(msg, eylem, fn, sure = 3500) {
+function toast(msg, eylem, fn, sure = 2800) {
   const t = $('#toast');
   t.innerHTML = `<span>${esc(msg)}</span>${eylem ? `<button>${esc(eylem)}</button>` : ''}`;
   t.hidden = false;
@@ -391,27 +392,28 @@ function ciz(guncelleme = false) {
   const inp = $('#hizli');
   const yazi = inp?.value, odak = document.activeElement === inp;
   const kayma = window.scrollY;
-  const sayfalar = { ana: anaSayfa, rapor: raporSayfa, ekle: ekleSayfa, sabit: sabitSayfa, ayar: ayarSayfa };
+  const sayfalar = { ana: anaSayfa, kayitlar: kayitlarSayfa, rapor: raporSayfa, sabit: sabitSayfa, ayar: ayarSayfa };
   app.innerHTML = `<div class="sayfa">${navigator.onLine ? '' : '<div class="cevrimdisi">Çevrimdışı — kayıtlar internet gelince gönderilecek</div>'}${sayfalar[S.sekme]()}</div>${menu()}`;
   baglaGenel();
-  if (S.sekme === 'ana') baglaAna(yazi, odak);
+  if (S.sekme === 'ana') { if (S.ekle.adim === 'grup') baglaAna(yazi, odak); baglaEkle(); }
+  if (S.sekme === 'kayitlar') baglaKayitlar();
   if (S.sekme === 'rapor') baglaRapor();
   if (S.sekme === 'sabit') baglaSabit();
   if (S.sekme === 'ayar') baglaAyar();
-  if (S.sekme === 'ekle') baglaEkle();
   if (guncelleme) window.scrollTo(0, kayma);
 }
 addEventListener('online', () => ciz(true));
 addEventListener('offline', () => ciz(true));
 
 function menu() {
-  const m = [['ana', 'Ana'], ['rapor', 'Rapor'], ['ekle', 'Ekle'], ['sabit', 'Borç & Üyelik'], ['ayar', 'Ayarlar']];
-  return `<nav class="menu">${m.map(([id, ad]) => id === 'ekle'
-    ? `<button data-sekme="ekle" class="menu-ekle ${S.sekme === id ? 'aktif' : ''}"><span>${IKON.arti}</span>${ad}</button>`
+  const m = [['ana', 'Ekle'], ['kayitlar', 'Kayıtlar'], ['mik', ''], ['rapor', 'Rapor'], ['sabit', 'Borç & Üyelik']];
+  return `<nav class="menu">${m.map(([id, ad]) => id === 'mik'
+    ? `<button class="menu-mik" id="menu-mik" aria-label="Basılı tut ve konuş"><span>${IKON.mik}</span>Basılı Tut</button>`
     : `<button data-sekme="${id}" class="${S.sekme === id ? 'aktif' : ''}">${IKON[id]}${ad}</button>`).join('')}</nav>`;
 }
 function baglaGenel() {
-  app.querySelectorAll('[data-sekme]').forEach((b) => (b.onclick = () => { if (b.dataset.sekme === 'ekle') S.ekle = { adim: 'grup' }; S.sekme = b.dataset.sekme; ciz(); window.scrollTo(0, 0); }));
+  app.querySelectorAll('[data-sekme]').forEach((b) => (b.onclick = () => { if (b.dataset.sekme === 'ana') S.ekle = { adim: 'grup' }; S.sekme = b.dataset.sekme; ciz(); window.scrollTo(0, 0); }));
+  mikBagla($('#menu-mik'));
   app.querySelectorAll('[data-tx]').forEach((b) => (b.onclick = () => kayitSheet(S.tx.find((t) => t.id === b.dataset.tx))));
 }
 
@@ -424,66 +426,90 @@ function satirTx(t) {
     <span class="tutar ${t.tur}-y">${t.tur === 'gelir' ? '+' : '−'}${para(t.tutar)}</span>
   </button>`;
 }
-function gunGrupla(liste, limit = Infinity) {
+function gunGrupla(liste, limit = Infinity, kaydir = false) {
   const gruplar = new Map();
   for (const t of liste.slice(0, limit)) { if (!gruplar.has(t.tarih)) gruplar.set(t.tarih, []); gruplar.get(t.tarih).push(t); }
   if (!gruplar.size) return '<div class="liste"><div class="bos">Henüz kayıt yok.</div></div>';
+  const satir = (t) => kaydir ? `<div class="kaydir" data-kid="${t.id}"><button class="sil-arka" data-sil="${t.id}">🗑️ Sil</button>${satirTx(t)}</div>` : satirTx(t);
   return [...gruplar].map(([g, ts]) => {
     const gider = ts.filter((t) => t.tur === 'gider').reduce((a, t) => a + t.tutar, 0);
-    return `<div class="gun-baslik"><span>${gunAdi(g)}</span><span>${gider ? '−' + para(gider) : ''}</span></div><div class="liste">${ts.map(satirTx).join('')}</div>`;
+    return `<div class="gun-baslik"><span>${gunAdi(g)}</span><span>${gider ? '−' + para(gider) : ''}</span></div><div class="liste">${ts.map(satir).join('')}</div>`;
   }).join('');
 }
 
-// ----- Ana sayfa -----
+// ----- Kayıtlar (sağa çekince sil) -----
+function kayitlarSayfa() {
+  const limit = S.kayitLimit || 150;
+  return `<div class="ust"><div style="flex:1"><h1>Kayıtlar</h1><div class="alt">Silmek için satırı sağa çek · düzenlemek için dokun</div></div></div>
+  ${gunGrupla(S.tx, limit, true)}
+  ${S.tx.length > limit ? '<button class="btn tam" id="daha" style="margin-top:14px">Daha Fazla Göster</button>' : ''}`;
+}
+function kayitSil(id) {
+  const t = S.tx.find((x) => x.id === id); if (!t) return;
+  const yedek = { ...t }; delete yedek.id;
+  yaz(deleteDoc(doc(kol('tx'), id)));
+  toast('Silindi', 'Geri Al', () => yaz(setDoc(doc(kol('tx'), id), yedek)), 3000);
+}
+function baglaKayitlar() {
+  $('#daha')?.addEventListener('click', () => { S.kayitLimit = (S.kayitLimit || 150) + 150; ciz(true); });
+  const ACIK = 96;
+  app.querySelectorAll('.kaydir').forEach((sar) => {
+    const satir = sar.querySelector('.satir'), arka = sar.querySelector('.sil-arka');
+    let x0 = 0, y0 = 0, yon = null, dx = 0, acik = false, oynadi = false, basildi = false;
+    const konum = (v, anim) => { satir.style.transition = anim ? 'transform .22s ease' : 'none'; satir.style.transform = `translateX(${v}px)`; arka.style.opacity = Math.min(1, v / 60); };
+    sar.addEventListener('pointerdown', (e) => { basildi = true; x0 = e.clientX; y0 = e.clientY; yon = null; dx = 0; oynadi = false; });
+    sar.addEventListener('pointermove', (e) => {
+      if (!basildi) return;
+      const mx = e.clientX - x0, my = e.clientY - y0;
+      if (!yon && (Math.abs(mx) > 8 || Math.abs(my) > 8)) yon = Math.abs(mx) > Math.abs(my) ? 'x' : 'y';
+      if (yon !== 'x') return;
+      oynadi = true; dx = mx;
+      konum(Math.max(0, (acik ? ACIK : 0) + dx), false);
+    });
+    const bitir = () => {
+      if (!basildi) return; basildi = false;
+      if (yon !== 'x') return;
+      const v = Math.max(0, (acik ? ACIK : 0) + dx), w = sar.offsetWidth;
+      if (v > w * 0.5) { konum(w, true); setTimeout(() => kayitSil(sar.dataset.kid), 200); }
+      else if (v > 55) { acik = true; konum(ACIK, true); }
+      else { acik = false; konum(0, true); }
+    };
+    sar.addEventListener('pointerup', bitir);
+    sar.addEventListener('pointercancel', bitir);
+    satir.onclick = (e) => {
+      if (oynadi) { oynadi = false; e.preventDefault(); return; }
+      if (acik) { acik = false; konum(0, true); return; }
+      kayitSheet(S.tx.find((t) => t.id === sar.dataset.kid));
+    };
+    arka.onclick = () => { konum(sar.offsetWidth, true); setTimeout(() => kayitSil(sar.dataset.kid), 200); };
+  });
+}
+
+// ----- Ana sayfa (ekleme) -----
 function anaSayfa() {
+  if (S.ekle.adim !== 'grup') return ekleSayfa();
   const b = new Date();
-  const ay = aralik('ay', 0);
-  const ayT = topla(S.tx.filter((t) => aralikta(t, ay)));
-  // Geçen Ayın aynı gününe kadar harcanan (adil karşılaştırma)
-  const gb = new Date(b.getFullYear(), b.getMonth() - 1, 1);
-  const gs = new Date(b.getFullYear(), b.getMonth() - 1, Math.min(b.getDate(), new Date(b.getFullYear(), b.getMonth(), 0).getDate()));
-  const gecen = topla(S.tx.filter((t) => t.tarih >= ymd(gb) && t.tarih <= ymd(gs))).gider;
-  const fark = gecen ? ((ayT.gider - gecen) / gecen) * 100 : null;
+  const ayT = topla(S.tx.filter((t) => aralikta(t, aralik('ay', 0))));
   const bugun = topla(S.tx.filter((t) => t.tarih === bugunS()));
-  const yak = yaklasanlar(7);
-  const katlar = Object.entries(ayT.kat).sort((x, y) => y[1] - x[1]);
-  const ilk = katlar.slice(0, 4), diger = katlar.slice(4).reduce((a, [, v]) => a + v, 0);
-  const dilim = ilk.map(([id, v]) => ({ v, renk: katRenk(id) })).concat(diger ? [{ v: diger, renk: '#b9b3cc' }] : []);
+  const yak = yaklasanlar(3);
   return `
-  <div class="ust"><img class="logo" src="icons/icon-192.png" alt="GK"><div><h1>Merhaba ${esc(kisiAdi(S.user.uid))} 👋</h1><div class="alt">${b.getDate()} ${AYLAR[b.getMonth()]} ${GUNLER[b.getDay()]}</div></div></div>
+  <div class="ust"><img class="logo" src="icons/icon-192.png" alt="GK"><div style="flex:1"><h1>Merhaba ${esc(kisiAdi(S.user.uid))} 👋</h1><div class="alt">${b.getDate()} ${AYLAR[b.getMonth()]} ${GUNLER[b.getDay()]}</div></div>
+    <button class="ust-ikon" data-sekme="ayar" aria-label="Ayarlar">${IKON.ayar}</button></div>
 
-  <div class="hero">
-    <div class="ust-satir">
-      <div>
-        <div class="etiket">${AYLAR[b.getMonth()]} Ayında Harcanan</div>
-        <div class="buyuk num">${para(ayT.gider)}</div>
-        ${fark !== null ? `<span class="karsi">${fark > 0 ? '▲' : '▼'} %${Math.abs(fark).toFixed(0)} Geçen Aya Göre</span>` : ''}
-      </div>
-      ${dilim.length ? halka(dilim, 92, 13) : ''}
-    </div>
-    ${ilk.length ? `<div class="lejant">${ilk.map(([id, v]) => `<span><i style="background:${katRenk(id)}"></i>${esc(kategori(id).ad)} ${para(v)}</span>`).join('')}</div>` : ''}
-    <div class="mini">
-      <div><span>Bugün</span><b>${para(bugun.gider)}</b></div>
-      <div><span>Gelir</span><b>${para(ayT.gelir)}</b></div>
-      <div><span>Kalan</span><b>${para(ayT.gelir - ayT.gider)}</b></div>
-    </div>
-  </div>
+  <button class="ozet-serit" data-sekme="rapor">
+    <div><span>${AYLAR[b.getMonth()]}</span><b>${para(ayT.gider)}</b></div>
+    <div><span>Bugün</span><b>${para(bugun.gider)}</b></div>
+    <div><span>Kalan</span><b>${para(ayT.gelir - ayT.gider)}</b></div>
+  </button>
+  ${yak.length ? `<button class="uyari-serit" data-sekme="sabit">⏰ ${yak.map((y) => `${esc(y.tip === 'borc' ? y.o.banka : y.o.ad)} ${gunYazi(y.fark).toLocaleLowerCase('tr-TR')}`).join(' · ')}</button>` : ''}
 
-  <div class="giris">
-    <input id="hizli" placeholder="Örn: 200 TL bira aldık" autocomplete="off" enterkeyhint="done">
-    <button class="mik" id="mik" aria-label="Sesli giriş">${IKON.mik}</button>
+  <div class="giris buyuk">
+    <input id="hizli" placeholder="Yaz: 200 TL bira aldık" autocomplete="off" enterkeyhint="done">
     <button class="ekle" id="ekle">Ekle</button>
   </div>
   <div class="onizleme" id="onizleme"></div>
 
-  ${yak.length ? `<h2>Yaklaşan Ödemeler <small>7 Gün</small></h2><div class="liste">${yak.map((y) => `
-    <button class="satir" data-git="sabit">${katIkon(y.tip === 'borc' ? 'borc' : 'abonelik')}
-      <span class="orta"><span class="baslik">${esc(y.tip === 'borc' ? y.o.banka : y.o.ad)}</span>
-      <span class="detay"><span class="rozet ${y.gecti ? 'gecti' : 'uyari'}">${gunYazi(y.fark)}</span><span>${y.tarih.getDate()} ${AYLAR[y.tarih.getMonth()]}</span></span></span>
-      <span class="tutar">${para(y.tip === 'borc' ? (y.o.taksit || y.o.asgari || 0) : y.o.tutar)}</span></button>`).join('')}</div>` : ''}
-
-  <h2>Son Kayıtlar <button class="ekle-btn" id="elle">+ Elle Ekle</button></h2>
-  ${gunGrupla(S.tx, 40)}`;
+  ${ekleSayfa()}`;
 }
 
 function onizlemeCiz(metin) {
@@ -512,66 +538,77 @@ function baglaAna(eskiYazi, odak) {
     yaz(setDoc(ref, veri));
     inp.value = ''; onizlemeCiz('');
     inp.blur();
-    toast(`${para(r.tutar)} · ${kategori(r.kategori).ad} kaydedildi`, 'Düzenle', () => kayitSheet({ id: ref.id, ...veri }), 4500);
+    toast(`${para(r.tutar)} · ${kategori(r.kategori).ad} eklendi`, 'Düzenle', () => kayitSheet({ id: ref.id, ...veri }), 3500);
   };
   $('#ekle').onclick = gonder;
   inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); gonder(); } };
-  $('#elle').onclick = () => kayitSheet(null);
-  app.querySelectorAll('[data-git]').forEach((b) => (b.onclick = () => { S.sekme = b.dataset.git; ciz(); window.scrollTo(0, 0); }));
-  $('#mik').onclick = () => sesliGiris(inp);
 }
 
-// Sesli giriş: uygulama içinde kaydeder, Gemini anlar, kayıtları direkt ekler.
-let KAYIT = null, kayitZaman = null;
-async function sesliGiris(inp) {
-  const btn = $('#mik');
-  if (KAYIT) { kayitBitir(inp); return; }
-  if (!S.hane?.geminiAnahtar) { toast('Sesli giriş için Ayarlar → Sesli Giriş bölümüne anahtarı ekle', 'Ayarlar', () => { S.sekme = 'ayar'; ciz(); }, 6000); return; }
-  if (!SES) { sesYukle(); toast('Ses hazırlanıyor, 2 saniye sonra tekrar dene'); return; }
+// Sesli giriş: ortadaki 🎤'a basılı tut → konuş → bırak → Gemini anlar → direkt eklenir.
+let KAYIT = null, BASILI = false, kayitZaman = null;
+function dinleGoster(metin, mod = 'dinle') {
+  let k = $('#dinle-katman');
+  if (!metin) { k?.remove(); document.body.classList.remove('kayitta'); return; }
+  if (!k) { k = document.createElement('div'); k.id = 'dinle-katman'; document.body.appendChild(k); }
+  document.body.classList.toggle('kayitta', mod === 'dinle');
+  k.className = 'dinle-katman ' + mod;
+  k.innerHTML = mod === 'dinle' ? `<span class="dalga"><i></i><i></i><i></i><i></i><i></i></span><b>${esc(metin)}</b>` : `<b class="yukleniyor-nokta">${esc(metin)}</b>`;
+}
+function mikBagla(btn) {
+  if (!btn) return;
+  btn.addEventListener('contextmenu', (e) => e.preventDefault());
+  btn.addEventListener('pointerdown', (e) => { e.preventDefault(); mikBas(); });
+}
+async function mikBas() {
+  if (KAYIT || BASILI) return;
+  if (!S.hane?.geminiAnahtar) { toast('Sesli giriş için Ayarlar → Sesli Giriş bölümüne anahtarı ekle', 'Ayarlar', () => { S.sekme = 'ayar'; ciz(); }, 5000); return; }
+  if (!SES) { sesYukle(); toast('Ses hazırlanıyor, tekrar dene'); return; }
   if (!navigator.mediaDevices?.getUserMedia) { toast('Bu cihazda mikrofon desteklenmiyor'); return; }
+  BASILI = true;
+  document.addEventListener('pointerup', mikBirak);
+  document.addEventListener('pointercancel', mikBirak);
+  dinleGoster('Dinliyorum… bırakınca eklenecek');
   try {
-    KAYIT = await SES.kayitBaslat();
+    const k = await SES.kayitBaslat();
+    if (!BASILI) { k.iptal(); dinleGoster(''); toast('Mikrofon hazır. Şimdi basılı tutup konuş', null, null, 3500); return; }
+    KAYIT = k;
+    kayitZaman = setTimeout(mikBirak, 20000);
   } catch (e) {
-    KAYIT = null;
-    toast(e.name === 'NotAllowedError' ? 'Mikrofon izni verilmedi. Ayarlar → Safari → Mikrofon' : 'Mikrofon açılamadı: ' + (e.message || e.name), null, null, 6000);
-    return;
+    BASILI = false; dinleGoster('');
+    toast(e.name === 'NotAllowedError' ? 'Mikrofon izni verilmedi. Ayarlar → Safari → Mikrofon' : 'Mikrofon açılamadı: ' + (e.message || e.name), null, null, 5000);
   }
-  btn.classList.add('dinliyor');
-  inp.value = ''; inp.placeholder = 'Dinliyorum… bitince 🎤 tekrar bas';
-  $('#onizleme').innerHTML = '<span class="dalga"><i></i><i></i><i></i><i></i><i></i></span><span>Konuş, bitince mikrofona tekrar dokun</span>';
-  kayitZaman = setTimeout(() => kayitBitir(inp), 20000);
 }
-
-async function kayitBitir(inp) {
-  clearTimeout(kayitZaman);
+async function mikBirak() {
+  document.removeEventListener('pointerup', mikBirak);
+  document.removeEventListener('pointercancel', mikBirak);
+  if (!BASILI) return;
+  BASILI = false; clearTimeout(kayitZaman);
   const k = KAYIT; KAYIT = null;
-  $('#mik')?.classList.remove('dinliyor');
-  if (inp) inp.placeholder = 'Örn: 200 TL bira aldık';
-  const on = $('#onizleme');
-  if (!k) return;
+  if (!k) return; // mikrofon henüz açılmadan bırakıldı (yukarıda ele alınıyor)
   const { veri, saniye } = await k.durdur();
-  if (saniye < 0.6) { if (on) on.innerHTML = ''; toast('Çok kısa, mikrofona basıp konuş, sonra tekrar bas'); return; }
-  if (on) on.innerHTML = '<span class="yukleniyor-nokta">Anlıyorum</span>';
+  if (saniye < 0.7) { dinleGoster(''); toast('Basılı tutarak konuş, bitince bırak'); return; }
+  dinleGoster('Anlıyorum', 'anla');
   try {
     const kategoriler = [...GIDER_KATEGORI, ...GELIR_KATEGORI].map((c) => `${c.id} (${c.ad})`).join(', ');
     const urunler = Object.values(URUNLER).flat().join(', ');
     const r = await SES.sesiAnla({ anahtar: S.hane.geminiAnahtar, ses: veri, kategoriler, urunler, bugun: bugunS() });
-    if (on) on.innerHTML = '';
-    sesKayitlariEkle(r, inp);
+    dinleGoster('');
+    sesKayitlariEkle(r, $('#hizli'));
   } catch (e) {
-    console.error(e);
-    if (on) on.innerHTML = '';
+    console.error(e); dinleGoster('');
     const m = e.code === 403 || e.code === 401 || e.code === 400 ? 'Anahtar geçersiz ya da kısıtlı. Ayarlar → Sesli Giriş' : e.code === 429 ? 'Günlük ücretsiz ses hakkı doldu, yarın tekrar dene' : 'Ses anlaşılamadı: ' + (e.message || 'bağlantı hatası');
-    toast(m, null, null, 6000);
+    toast(m, null, null, 5000);
   }
 }
+// iPhone: ses motorunu ilk dokunuşta aç (basılı tutunca hemen kayda başlayabilsin)
+['touchend', 'click'].forEach((ev) => document.addEventListener(ev, () => SES?.sesKilidiAc?.(), { passive: true }));
 
 function sesKayitlariEkle(r, inp) {
   const gecerli = new Set([...GIDER_KATEGORI, ...GELIR_KATEGORI].map((c) => c.id));
   const kayitlar = (r.kayitlar || []).filter((x) => Number(x.tutar) > 0);
   if (!kayitlar.length) {
     if (r.metin && inp) { inp.value = r.metin; onizlemeCiz(r.metin); }
-    toast(r.metin ? `Tutar anlaşılamadı: “${r.metin}”` : 'Bir şey duyamadım, tekrar dene', null, null, 6000);
+    toast(r.metin ? `Tutar anlaşılamadı: “${r.metin}”` : 'Bir şey duyamadım, tekrar dene', null, null, 4000);
     return;
   }
   const refler = [];
@@ -585,7 +622,7 @@ function sesKayitlariEkle(r, inp) {
     refler.push(ref);
   }
   const ozet = kayitlar.map((x) => `${x.urun || ''} ${para(Number(x.tutar))}`.trim()).join(', ');
-  toast(`🎤 Eklendi: ${ozet}`, 'Geri Al', () => { refler.forEach((rf) => yaz(deleteDoc(rf))); toast('Geri alındı'); }, 6000);
+  toast(`🎤 Eklendi: ${ozet}`, 'Geri Al', () => { refler.forEach((rf) => yaz(deleteDoc(rf))); toast('Geri alındı', null, null, 1800); }, 4500);
 }
 
 // ----- Ekle sekmesi: Grup → Kategori → Ürün → Tutar -----
@@ -610,9 +647,9 @@ function ekleSayfa() {
 
   if (E.adim === 'grup') {
     const son = sonUrunler();
-    return `${ust}
-    ${son.length ? `<h2 style="margin-top:4px">Son Eklenenler</h2><div class="hizli-cipler">${son.map((t, i) => `<button data-son="${i}" style="--r:${katRenk(t.kategori)}">${kategori(t.kategori).ikon} ${esc(t.urun)} <small>${para(t.tutar)}</small></button>`).join('')}</div>` : ''}
-    <h2>Ana Kategoriler</h2>
+    return `
+    ${son.length ? `<h2>Son Eklenenler</h2><div class="hizli-cipler">${son.map((t, i) => `<button data-son="${i}" style="--r:${katRenk(t.kategori)}">${kategori(t.kategori).ikon} ${esc(t.urun)} <small>${para(t.tutar)}</small></button>`).join('')}</div>` : ''}
+    <h2>Kategoriden Seç</h2>
     <div class="grup-izgara">${GRUPLAR.map((g) => `<button data-grup="${g.id}" style="--r:${katRenk(g.alt[0])}"><b>${g.ikon}</b><span>${esc(g.ad)}</span></button>`).join('')}</div>`;
   }
   if (E.adim === 'kat') {
@@ -743,7 +780,7 @@ function kayitSheet(t, taslak) {
       const yedek = { ...t }; delete yedek.id;
       yaz(deleteDoc(doc(kol('tx'), t.id)));
       sheetKapat();
-      toast('Silindi', 'Geri Al', () => yaz(setDoc(doc(kol('tx'), t.id), yedek)), 5000);
+      toast('Silindi', 'Geri Al', () => yaz(setDoc(doc(kol('tx'), t.id), yedek)), 3000);
     });
   });
 }
