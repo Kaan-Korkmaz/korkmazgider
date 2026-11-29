@@ -1,6 +1,6 @@
 // Uygulama dosyalarını önbelleğe alır (çevrimdışı açılış). Veriler burada DEĞİL, Firebase'de.
 // Her güncellemede SURUM'ü artır; telefon açılışta yeni sürümü alır.
-const SURUM = 'kg-v17';
+const SURUM = 'kg-v18';
 const DOSYALAR = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/parser.js', 'js/ses.js', 'js/firebase-config.js',
   'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 

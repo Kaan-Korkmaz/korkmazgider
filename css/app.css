@@ -408,3 +408,9 @@ body.kayitta .yazar-mik { opacity: 1; color: #fff; background: linear-gradient(1
 body.klavye-acik .yazar { bottom: var(--klavye); background: var(--bg); padding-bottom: 6px; }
 body.klavye-acik .menu, body.klavye-acik .yuzen-mik { display: none; }
 .dinle-katman { bottom: calc(var(--menu-h) + 84px); }
+
+/* Yazı çubuğu, ortadaki yükseltilmiş ana sayfa butonunun üstünde dursun */
+.yazar { bottom: calc(var(--menu-h) + 24px); padding-bottom: 4px; background: none; }
+.sayfa:has(.yazar) { padding-bottom: calc(180px + env(safe-area-inset-bottom)); }
+.dinle-katman { bottom: calc(var(--menu-h) + 110px); }
+body.klavye-acik .yazar { bottom: var(--klavye); }
