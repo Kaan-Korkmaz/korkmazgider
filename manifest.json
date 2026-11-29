@@ -1,6 +1,6 @@
 {
-  "name": "Korkmazgider",
-  "short_name": "Korkmazgider",
+  "name": "KorkmazGider",
+  "short_name": "KorkmazGider",
   "description": "Ailemizin ortak gelir-gider takibi",
   "start_url": "./",
   "scope": "./",

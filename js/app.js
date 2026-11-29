@@ -10,7 +10,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, grupBul, kategoriAyarUygula, kategoriAyarKopya } from './parser.js';
 
-const SURUM = '1.9.2';
+const SURUM = '1.9.3';
 
 // ---------- Firebase ----------
 const fb = initializeApp(firebaseConfig);
@@ -166,7 +166,7 @@ function girisEkrani(mod = 'giris', hata = '') {
   app.innerHTML = `
   <div class="karsilama">
     <img class="logo-buyuk" src="icons/icon-192.png" alt="GK">
-    <h1>Korkmazgider</h1>
+    <h1>KorkmazGider</h1>
     <p class="alt">${kayit ? 'Hesap Oluştur' : 'Ailemizin Ortak Cüzdanı'}</p>
     ${hata ? `<p class="hata">${esc(hata)}</p>` : ''}
     <form id="f">
@@ -1289,7 +1289,7 @@ function ayarSayfa() {
     <p style="font-size:14px;color:var(--soluk);margin:6px 0 0">Safari'de alttaki <b>Paylaş</b> (□↑) → <b>Ana Ekrana Ekle</b>.</p>
   </div>
   <div class="kart"><p style="margin:0 0 10px;font-size:14px">${esc(S.user.email)}</p><button class="btn tehlike tam" id="cikis">Çıkış Yap</button></div>
-  <p class="surum">Korkmazgider v${SURUM}</p>`;
+  <p class="surum">KorkmazGider v${SURUM}</p>`;
 }
 function indir(ad, icerik, tip) {
   const a = document.createElement('a');
@@ -1300,8 +1300,8 @@ function baglaAyar() {
   $('#guncelle').onclick = () => guncelle(true);
   const link = `${location.origin}${location.pathname}?katil=${S.hid}`;
   $('#paylas')?.addEventListener('click', async () => {
-    const metin = `Korkmazgider'e katıl: ${link}`;
-    if (navigator.share) { try { await navigator.share({ title: 'Korkmazgider', text: metin }); } catch {} }
+    const metin = `KorkmazGider'e katıl: ${link}`;
+    if (navigator.share) { try { await navigator.share({ title: 'KorkmazGider', text: metin }); } catch {} }
     else { await navigator.clipboard?.writeText(metin); toast('Link kopyalandı'); }
   });
   $('#kopyala')?.addEventListener('click', async () => { await navigator.clipboard?.writeText(S.hid); toast('Kod kopyalandı'); });
