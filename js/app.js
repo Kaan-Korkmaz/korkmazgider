@@ -10,7 +10,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk } from './parser.js';
 
-const SURUM = '1.2.0';
+const SURUM = '1.2.1';
 
 // ---------- Firebase ----------
 const fb = initializeApp(firebaseConfig);
@@ -180,6 +180,25 @@ function girisEkrani(mod = 'giris', hata = '') {
   };
 }
 
+// Çıkış: iki kez onay ister
+function cikisSor() {
+  sheetAc(`
+    <h3>Çıkış yapmak istiyor musun?</h3>
+    <p style="color:var(--soluk);margin:0 0 16px">Kayıtların silinmez, sadece bu telefonda oturum kapanır.</p>
+    <button class="btn tehlike tam" id="c1">Evet, çıkış yap</button>
+    <button class="btn ana tam" id="v1" style="margin-top:8px">Vazgeç</button>`, (sh) => {
+    $('#v1', sh).onclick = sheetKapat;
+    $('#c1', sh).onclick = () => sheetAc(`
+      <h3>Emin misin?</h3>
+      <p style="color:var(--soluk);margin:0 0 16px">Tekrar girmek için e-posta ve şifren gerekecek.</p>
+      <button class="btn tehlike tam" id="c2">Eminim, çıkış yap</button>
+      <button class="btn ana tam" id="v2" style="margin-top:8px">Vazgeç</button>`, (sh2) => {
+      $('#v2', sh2).onclick = sheetKapat;
+      $('#c2', sh2).onclick = () => { sheetKapat(); signOut(auth); };
+    });
+  });
+}
+
 function sonEposta() { try { return localStorage.getItem('kg-eposta') || ''; } catch { return ''; } }
 
 function hataMetni(e) {
@@ -214,7 +233,7 @@ function haneEkrani(hata = '') {
     </div>
     <p style="text-align:center;margin-top:20px"><button class="link" id="cik">Çıkış yap</button></p>
   </div>`;
-  $('#cik').onclick = () => signOut(auth);
+  $('#cik').onclick = cikisSor;
   $('#kur').onclick = async () => {
     const hid = rastgeleKod();
     try {
@@ -863,7 +882,7 @@ function baglaAyar() {
     const temiz = (l) => l.map(({ zaman, duzenleme, ...r }) => r);
     indir(`korkmazgider-yedek-${bugunS()}.json`, JSON.stringify({ surum: SURUM, tarih: new Date().toISOString(), uyeler: S.hane.names, tx: temiz(S.tx), subs: temiz(S.subs), debts: temiz(S.debts) }, null, 2), 'application/json');
   };
-  $('#cikis').onclick = () => signOut(auth);
+  $('#cikis').onclick = cikisSor;
 }
 
 // ---------- Service worker (güncellemeler) ----------
