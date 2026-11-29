@@ -8,9 +8,9 @@ import {
   deleteDoc, addDoc, collection, onSnapshot, serverTimestamp, arrayUnion, deleteField,
 } from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js';
-import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, grupBul } from './parser.js';
+import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, grupBul, kategoriAyarUygula, kategoriAyarKopya } from './parser.js';
 
-const SURUM = '1.7.0';
+const SURUM = '1.8.0';
 
 // ---------- Firebase ----------
 const fb = initializeApp(firebaseConfig);
@@ -274,6 +274,7 @@ function haneyeBaglan(hid) {
   dinleyiciler.push(onSnapshot(hRef(), (s) => {
     if (!s.exists()) { haneEkrani('Hane bulunamadı.'); return; }
     S.hane = s.data();
+    kategoriAyarUygula(S.hane.kategoriAyar);
     if (ilk) { ilk = false; ciz(); } else ciz(true);
   }, (e) => { console.error(e); haneEkrani('Haneye erişilemiyor: ' + e.code); }));
   const bag = (k, sirala) => dinleyiciler.push(onSnapshot(kol(k), (qs) => {
@@ -393,11 +394,12 @@ function ciz(guncelleme = false) {
   const inp = $('#hizli');
   const yazi = inp?.value, odak = document.activeElement === inp;
   const kayma = window.scrollY;
-  const sayfalar = { ana: anaSayfa, kayitlar: kayitlarSayfa, rapor: raporSayfa, sabit: sabitSayfa, ayar: ayarSayfa };
+  const sayfalar = { ana: anaSayfa, kayitlar: kayitlarSayfa, rapor: raporSayfa, sabit: sabitSayfa, ayar: ayarSayfa, kategoriler: kategorilerSayfa };
   app.innerHTML = `<div class="sayfa">${navigator.onLine ? '' : '<div class="cevrimdisi">Çevrimdışı — kayıtlar internet gelince gönderilecek</div>'}${sayfalar[S.sekme]()}</div>${menu()}`;
   baglaGenel();
   if (S.sekme === 'ana') { if (S.ekle.adim === 'grup') baglaAna(yazi, odak); baglaEkle(); }
   if (S.sekme === 'kayitlar') baglaKayitlar();
+  if (S.sekme === 'kategoriler') baglaKategoriler();
   if (S.sekme === 'rapor') baglaRapor();
   if (S.sekme === 'sabit') baglaSabit();
   if (S.sekme === 'ayar') baglaAyar();
@@ -768,7 +770,8 @@ function kayitSheet(t, taslak) {
   const yeni = !t;
   const v = t || { tutar: taslak?.tutar ?? '', tur: taslak?.tur || 'gider', kategori: taslak?.kategori || 'diger', tarih: taslak?.tarih || bugunS(), not: taslak?.not || '', kim: S.user.uid, ham: taslak?.ham };
   const uyeler = S.hane.members || [S.user.uid];
-  const katHTML = (tur, sec) => (tur === 'gelir' ? GELIR_KATEGORI : GIDER_KATEGORI).map((c) => `<button type="button" data-kat="${c.id}" class="${c.id === sec ? 'aktif' : ''}"><b style="background:${katRenk(c.id)}26">${c.ikon}</b>${esc(c.ad)}</button>`).join('');
+  const gorunur = new Set(GRUPLAR.flatMap((g) => g.alt));
+  const katHTML = (tur, sec) => (tur === 'gelir' ? GELIR_KATEGORI : GIDER_KATEGORI).filter((c) => gorunur.has(c.id) || c.id === sec).map((c) => `<button type="button" data-kat="${c.id}" class="${c.id === sec ? 'aktif' : ''}"><b style="background:${katRenk(c.id)}26">${c.ikon}</b>${esc(c.ad)}</button>`).join('');
   sheetAc(`
     <h3>${yeni ? 'Yeni Kayıt' : 'Kaydı Düzenle'}</h3>
     <form id="kf">
@@ -1053,6 +1056,127 @@ function subSheet(s) {
   });
 }
 
+// ----- Kategoriler (düzenleme ekranı) -----
+const KORUNAN = ['diger', 'diger_g']; // silinemez
+function kategorilerSayfa() {
+  return `<div class="ust"><button class="geri-btn" data-sekme="ayar" aria-label="Geri">${IKON.geri}</button><div style="flex:1"><h1>Kategoriler</h1><div class="alt">Dokun ve düzenle · ikiniz için ortak</div></div></div>
+  ${GRUPLAR.map((g) => `<div class="kart kat-grup">
+    <div class="kat-grup-ust"><span class="g-ikon">${g.ikon}</span><b>${esc(g.ad)}</b>${g.gelir ? '<span class="rozet tamam">Gelir</span>' : ''}<button class="btn kucuk" data-gduz="${g.id}">Düzenle</button></div>
+    ${g.alt.map((id) => `<button class="kat-satir" data-kduz="${id}" data-grup="${g.id}">${katIkon(id)}<span class="ad">${esc(kategori(id).ad)}</span><small>${(URUNLER[id] || []).length} ürün</small><i>›</i></button>`).join('')}
+    <button class="kat-ekle" data-kekle="${g.id}">+ Bu gruba kategori ekle</button>
+  </div>`).join('')}
+  <button class="btn tam" id="grup-ekle" style="margin-top:12px">+ Yeni Ana Kategori</button>
+  ${S.hane.kategoriAyar ? '<button class="btn tam tehlike" id="kat-sifirla" style="margin-top:8px">Varsayılan Kategorilere Dön</button>' : ''}`;
+}
+function katAyarKaydet(degistir) {
+  const a = kategoriAyarKopya();
+  degistir(a);
+  kategoriAyarUygula(a); ciz(true); // anında göster
+  yaz(updateDoc(hRef(), { kategoriAyar: a }));
+}
+function baglaKategoriler() {
+  app.querySelectorAll('[data-gduz]').forEach((b) => (b.onclick = () => grupSheet(GRUPLAR.find((g) => g.id === b.dataset.gduz))));
+  app.querySelectorAll('[data-kduz]').forEach((b) => (b.onclick = () => katSheet(b.dataset.kduz, b.dataset.grup)));
+  app.querySelectorAll('[data-kekle]').forEach((b) => (b.onclick = () => katSheet(null, b.dataset.kekle)));
+  $('#grup-ekle').onclick = () => grupSheet(null);
+  $('#kat-sifirla')?.addEventListener('click', () => {
+    const b = $('#kat-sifirla');
+    if (!b.dataset.emin) { b.dataset.emin = '1'; b.textContent = 'Emin misin? Tüm değişiklikler gider. Tekrar dokun'; return; }
+    yaz(updateDoc(hRef(), { kategoriAyar: deleteField() })); kategoriAyarUygula(null); ciz(true); toast('Varsayılan kategorilere dönüldü');
+  });
+}
+function grupSheet(g) {
+  const yeni = !g;
+  sheetAc(`<h3>${yeni ? 'Yeni Ana Kategori' : 'Ana Kategoriyi Düzenle'}</h3>
+    <form id="gf">
+      <div class="yan-yana" style="grid-template-columns:90px 1fr">
+        <label class="alan"><span>İkon</span><input name="ikon" value="${esc(g?.ikon || '📁')}" maxlength="4" style="text-align:center;font-size:24px"></label>
+        <label class="alan"><span>Ad</span><input name="ad" required value="${esc(g?.ad || '')}" placeholder="Örn: Çocuk"></label>
+      </div>
+      ${yeni ? '<label class="alan" style="display:flex;gap:10px;align-items:center"><input type="checkbox" name="gelir" style="width:22px;height:22px"><span style="margin:0">Bu bir gelir grubu</span></label>' : ''}
+      <p class="ipucu" style="margin:0 0 12px">İkon için klavyeden bir emoji seç.</p>
+      <button class="btn ana tam">${yeni ? 'Ekle' : 'Kaydet'}</button>
+      ${!yeni && g.id !== 'diger' && g.id !== 'gelir' ? '<button class="btn tehlike tam" type="button" id="sil" style="margin-top:8px">Ana Kategoriyi Sil</button>' : ''}
+    </form>`, (sh) => {
+    $('#gf', sh).onsubmit = (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      const ad = f.get('ad').trim(), ikon = f.get('ikon').trim() || '📁';
+      if (!ad) return;
+      katAyarKaydet((a) => {
+        if (yeni) a.gruplar.splice(a.gruplar.length - 1, 0, { id: 'g_' + rastgeleKod(6), ad, ikon, alt: [], ...(f.get('gelir') ? { gelir: true } : {}) });
+        else Object.assign(a.gruplar.find((x) => x.id === g.id), { ad, ikon });
+      });
+      sheetKapat(); toast(yeni ? 'Ana kategori eklendi' : 'Kaydedildi');
+    };
+    $('#sil', sh)?.addEventListener('click', () => {
+      if (!confirmSil(sh)) return;
+      katAyarKaydet((a) => {
+        const i = a.gruplar.findIndex((x) => x.id === g.id);
+        const [silinen] = a.gruplar.splice(i, 1);
+        const hedef = a.gruplar.find((x) => x.id === (silinen.gelir ? 'gelir' : 'diger')) || a.gruplar[a.gruplar.length - 1];
+        hedef.alt.push(...silinen.alt.filter((id) => !hedef.alt.includes(id))); // içindeki kategoriler kaybolmasın
+      });
+      sheetKapat(); toast('Silindi, içindeki kategoriler "Diğer"e taşındı', null, null, 3500);
+    });
+  });
+}
+function katSheet(id, grupId) {
+  const yeni = !id;
+  const k = yeni ? { ad: '', ikon: '🏷️' } : kategori(id);
+  let urunler = [...(URUNLER[id] || [])];
+  const grup = GRUPLAR.find((g) => g.id === grupId);
+  const cipler = () => urunler.map((u, i) => `<span class="urun-cip">${esc(u)}<button type="button" data-usil="${i}" aria-label="Kaldır">✕</button></span>`).join('') || '<span class="ipucu" style="margin:0">Henüz ürün yok</span>';
+  sheetAc(`<h3>${yeni ? 'Yeni Kategori' : 'Kategoriyi Düzenle'}</h3>
+    <form id="kf2">
+      <div class="yan-yana" style="grid-template-columns:90px 1fr">
+        <label class="alan"><span>İkon</span><input name="ikon" value="${esc(k.ikon)}" maxlength="4" style="text-align:center;font-size:24px"></label>
+        <label class="alan"><span>Ad</span><input name="ad" required value="${esc(k.ad)}" placeholder="Örn: Bebek Bezi"></label>
+      </div>
+      <div class="yan-yana">
+        <label class="alan"><span>Ana Kategori</span><select name="grup">${GRUPLAR.filter((g) => !!g.gelir === !!grup?.gelir).map((g) => `<option value="${g.id}" ${g.id === grupId ? 'selected' : ''}>${g.ikon} ${esc(g.ad)}</option>`).join('')}</select></label>
+        <label class="alan"><span>Renk</span><input name="renk" type="color" value="${yeni ? '#7a45e6' : katRenk(id)}" style="padding:4px;height:48px"></label>
+      </div>
+      <label class="alan"><span>Ürünler (Ekle sayfasında seçilebilir)</span></label>
+      <div class="urun-cipler" id="ucip">${cipler()}</div>
+      <div class="giris" style="margin:10px 0 14px"><input id="yeni-urun" placeholder="Ürün ekle, örn: Tuvalet Kağıdı" autocomplete="off" enterkeyhint="done"><button type="button" class="ekle" id="urun-ekle">Ekle</button></div>
+      <button class="btn ana tam" type="submit">${yeni ? 'Kategoriyi Ekle' : 'Kaydet'}</button>
+      ${!yeni && !KORUNAN.includes(id) ? '<button class="btn tehlike tam" type="button" id="sil" style="margin-top:8px">Kategoriyi Sil</button>' : ''}
+      ${!yeni ? '<p class="ipucu" style="margin-top:10px">Silinen kategorideki eski kayıtlar silinmez, raporlarda görünmeye devam eder.</p>' : ''}
+    </form>`, (sh) => {
+    const yenile = () => { $('#ucip', sh).innerHTML = cipler(); bagla(); };
+    const bagla = () => sh.querySelectorAll('[data-usil]').forEach((b) => (b.onclick = () => { urunler.splice(+b.dataset.usil, 1); yenile(); }));
+    bagla();
+    const urunEkle = () => {
+      const v0 = $('#yeni-urun', sh).value.trim(); if (!v0) return;
+      const v = v0.charAt(0).toLocaleUpperCase('tr-TR') + v0.slice(1);
+      if (!urunler.includes(v)) urunler.push(v);
+      $('#yeni-urun', sh).value = ''; yenile(); $('#yeni-urun', sh).focus();
+    };
+    $('#urun-ekle', sh).onclick = urunEkle;
+    $('#yeni-urun', sh).onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); urunEkle(); } };
+    $('#kf2', sh).onsubmit = (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      const ad = f.get('ad').trim(); if (!ad) return;
+      const yeniId = id || 'k_' + rastgeleKod(6);
+      const hedefGrup = f.get('grup');
+      katAyarKaydet((a) => {
+        a.kat[yeniId] = { ad, ikon: f.get('ikon').trim() || '🏷️', renk: f.get('renk'), gelir: !!grup?.gelir };
+        a.urunler[yeniId] = urunler;
+        for (const g of a.gruplar) g.alt = g.alt.filter((x) => x !== yeniId);
+        a.gruplar.find((g) => g.id === hedefGrup).alt.push(yeniId);
+      });
+      sheetKapat(); toast(yeni ? 'Kategori eklendi' : 'Kaydedildi');
+    };
+    $('#sil', sh)?.addEventListener('click', () => {
+      if (!confirmSil(sh)) return;
+      katAyarKaydet((a) => { for (const g of a.gruplar) g.alt = g.alt.filter((x) => x !== id); });
+      sheetKapat(); toast('Kategori silindi');
+    });
+  });
+}
+
 // ----- Ayarlar -----
 function ayarSayfa() {
   const link = `${location.origin}${location.pathname}?katil=${S.hid}`;
@@ -1070,6 +1194,7 @@ function ayarSayfa() {
     <label class="alan" style="margin:0"><span>Adım (Uygulamada Görünen)</span>
       <div style="display:flex;gap:8px"><input id="ad" value="${esc(kisiAdi(S.user.uid))}" style="flex:1"><button class="btn" id="ad-kaydet">Kaydet</button></div></label>
   </div>
+  <button class="kart satir-kart" data-sekme="kategoriler"><span style="font-size:22px">🗂️</span><span style="flex:1;text-align:left"><b>Kategorileri Düzenle</b><br><small style="color:var(--soluk)">Ana kategori, kategori ve ürünleri ekle, sil, değiştir</small></span><i style="font-style:normal;color:var(--soluk);font-size:22px">›</i></button>
   <div class="kart">
     <b>🎤 Sesli Giriş</b> ${S.hane.geminiAnahtar ? '<span class="rozet tamam">Açık ✓</span>' : '<span class="rozet uyari">Kurulmadı</span>'}
     <p style="font-size:14px;color:var(--soluk);margin:6px 0 10px">Google AI Studio'dan alınan ücretsiz Gemini anahtarı. Bir kez eklemen yeter, eşinin telefonunda da çalışır.</p>

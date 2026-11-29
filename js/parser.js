@@ -206,4 +206,41 @@ export const URUNLER = {
   diger: ['Diğer'],
   maas: ['Maaş'], ek: ['Prim', 'İkramiye', 'Ek İş', 'Satış'], kira_g: ['Kira Geliri'], iade: ['İade'], diger_g: ['Diğer Gelir'],
 };
-export const grupBul = (katId) => GRUPLAR.find((g) => g.alt.includes(katId)) || GRUPLAR[7];
+export const grupBul = (katId) => GRUPLAR.find((g) => g.alt.includes(katId)) || GRUPLAR.find((g) => g.id === 'diger') || GRUPLAR[GRUPLAR.length - 1];
+
+// ---------- Hanenin kendi kategori ayarı (Ayarlar → Kategoriler) ----------
+const kopya = (o) => JSON.parse(JSON.stringify(o));
+const VARSAYILAN = { gider: kopya(GIDER_KATEGORI), gelir: kopya(GELIR_KATEGORI), gruplar: kopya(GRUPLAR), urunler: kopya(URUNLER), renk: { ...KAT_RENK } };
+const sifirla = (hedef, kaynak) => { hedef.splice(0, hedef.length, ...kopya(kaynak)); };
+const objSifirla = (hedef, kaynak) => { for (const k of Object.keys(hedef)) delete hedef[k]; Object.assign(hedef, kopya(kaynak)); };
+
+// ayar: { gruplar: [...], urunler: {katId: [...]}, kat: {katId: {ad, ikon, renk, gelir}} }
+export function kategoriAyarUygula(ayar) {
+  sifirla(GIDER_KATEGORI, VARSAYILAN.gider); sifirla(GELIR_KATEGORI, VARSAYILAN.gelir);
+  sifirla(GRUPLAR, VARSAYILAN.gruplar); objSifirla(URUNLER, VARSAYILAN.urunler); objSifirla(KAT_RENK, VARSAYILAN.renk);
+  if (!ayar) return;
+  for (const [id, d] of Object.entries(ayar.kat || {})) {
+    let c = GIDER_KATEGORI.find((x) => x.id === id) || GELIR_KATEGORI.find((x) => x.id === id);
+    if (!c) { c = { id, ad: d.ad, ikon: d.ikon, k: [] }; const l = d.gelir ? GELIR_KATEGORI : GIDER_KATEGORI; l.splice(Math.max(0, l.length - 1), 0, c); }
+    c.ad = d.ad || c.ad; c.ikon = d.ikon || c.ikon;
+    if (d.renk) KAT_RENK[id] = d.renk;
+    const ad = kucuk(c.ad);
+    if (!c.k.includes(ad)) c.k = [...c.k, ad];
+  }
+  if (Array.isArray(ayar.gruplar) && ayar.gruplar.length) sifirla(GRUPLAR, ayar.gruplar);
+  if (ayar.urunler) {
+    objSifirla(URUNLER, ayar.urunler);
+    // Sonradan eklenen ürün adları yazarak girişte de tanınsın
+    for (const [id, l] of Object.entries(URUNLER)) {
+      const c = GIDER_KATEGORI.find((x) => x.id === id) || GELIR_KATEGORI.find((x) => x.id === id);
+      const eski = new Set(VARSAYILAN.urunler[id] || []);
+      if (c) c.k = [...new Set([...c.k, ...l.filter((u) => !eski.has(u)).map(kucuk)])];
+    }
+  }
+}
+export function kategoriAyarKopya() {
+  const kat = {};
+  for (const c of GIDER_KATEGORI) kat[c.id] = { ad: c.ad, ikon: c.ikon, renk: katRenk(c.id), gelir: false };
+  for (const c of GELIR_KATEGORI) kat[c.id] = { ad: c.ad, ikon: c.ikon, renk: katRenk(c.id), gelir: true };
+  return { gruplar: kopya(GRUPLAR), urunler: kopya(URUNLER), kat };
+}

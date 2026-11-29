@@ -363,3 +363,19 @@ body.kayitta .yuzen-mik { transform: scale(1.2); background: linear-gradient(160
 .icerik-cipler button.secili::before { content: '✓ '; }
 .icerik-cipler button.diger { border-style: dashed; color: var(--ana); }
 h2 small { font-size: 12px; }
+
+/* Kategori düzenleme */
+.satir-kart { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; }
+.kat-grup { padding: 12px; }
+.kat-grup-ust { display: flex; align-items: center; gap: 10px; padding: 2px 4px 8px; }
+.kat-grup-ust .g-ikon { font-size: 22px; }
+.kat-grup-ust b { flex: 1; font-size: 16px; }
+.kat-satir { width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px 6px; border-top: 1px solid var(--cizgi); text-align: left; }
+.kat-satir .ikon { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; font-size: 19px; flex: none; }
+.kat-satir .ad { flex: 1; font-weight: 700; }
+.kat-satir small { color: var(--soluk); font-size: 12px; }
+.kat-satir i { font-style: normal; color: var(--soluk); font-size: 20px; }
+.kat-ekle { width: 100%; padding: 10px; border-top: 1px dashed var(--cizgi); color: var(--ana); font-weight: 700; font-size: 14px; }
+.urun-cipler { display: flex; flex-wrap: wrap; gap: 6px; }
+.urun-cip { display: inline-flex; align-items: center; gap: 4px; padding: 6px 6px 6px 11px; border-radius: 12px; background: var(--kart2); border: 1px solid var(--cizgi); font-weight: 600; font-size: 14px; }
+.urun-cip button { width: 24px; height: 24px; border-radius: 8px; color: var(--soluk); font-size: 12px; }

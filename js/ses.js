@@ -9,9 +9,13 @@ export function sesKilidiAc() {
   if (!ctx || ctx.state === 'closed') ctx = new AC();
   if (ctx.state !== 'running') ctx.resume().catch(() => {});
 }
+// iPhone ana ekran uygulaması mikrofon iznini hatırlamıyor (WebKit kısıtı); her getUserMedia yeniden sorar.
+// Bu yüzden mikrofon akışı uygulama açıkken bir kez alınır ve tekrar kullanılır: izin açılış başına bir kez sorulur.
+let akis = null;
+const akisCanli = () => akis && akis.getAudioTracks().some((t) => t.readyState === 'live');
 export async function kayitBaslat() {
   sesKilidiAc();
-  const akis = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+  if (!akisCanli()) akis = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
   if (ctx.state !== 'running') await ctx.resume().catch(() => {});
   const kaynak = ctx.createMediaStreamSource(akis);
   const isleyici = ctx.createScriptProcessor(4096, 1, 1);
@@ -22,10 +26,9 @@ export async function kayitBaslat() {
   return {
     async durdur() {
       isleyici.disconnect(); kaynak.disconnect();
-      akis.getTracks().forEach((t) => t.stop());
       return wavYap(parcalar, ctx.sampleRate, 16000);
     },
-    iptal() { try { isleyici.disconnect(); kaynak.disconnect(); } catch {} akis.getTracks().forEach((t) => t.stop()); },
+    iptal() { try { isleyici.disconnect(); kaynak.disconnect(); } catch {} },
   };
 }
 
