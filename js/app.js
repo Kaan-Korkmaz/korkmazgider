@@ -10,7 +10,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, grupBul, kategoriAyarUygula, kategoriAyarKopya } from './parser.js';
 
-const SURUM = '1.9.1';
+const SURUM = '1.9.2';
 
 // ---------- Firebase ----------
 const fb = initializeApp(firebaseConfig);
@@ -1260,6 +1260,7 @@ function ayarSayfa() {
   const dolu = (S.hane.members || []).length >= 2;
   return `
   <div class="ust"><h1>Ayarlar</h1></div>
+  <button class="btn ana tam" id="guncelle" style="margin-bottom:12px">🔄 Uygulamayı Güncelle <small style="opacity:.75;font-weight:600">(şu an v${SURUM})</small></button>
   <div class="kart">
     <b>Hane Üyeleri</b>
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">${(S.hane.members || []).map((u) => kisiRozet(u)).join('')}</div>
@@ -1296,6 +1297,7 @@ function indir(ad, icerik, tip) {
   a.download = ad; document.body.appendChild(a); a.click(); a.remove();
 }
 function baglaAyar() {
+  $('#guncelle').onclick = () => guncelle(true);
   const link = `${location.origin}${location.pathname}?katil=${S.hid}`;
   $('#paylas')?.addEventListener('click', async () => {
     const metin = `Korkmazgider'e katıl: ${link}`;
@@ -1328,6 +1330,32 @@ function baglaAyar() {
   };
   $('#cikis').onclick = cikisSor;
 }
+
+// ---------- Güncelleme ----------
+// Yayındaki sürümü okur; farklıysa önbelleği temizleyip yeniden yükler (veriler Firebase'de, silinmez).
+async function yayindakiSurum() {
+  try {
+    const t = await (await fetch('js/app.js?k=' + Date.now(), { cache: 'no-store' })).text();
+    return (t.match(/const SURUM = '([^']+)'/) || [])[1] || null;
+  } catch { return null; }
+}
+async function guncelle(elle = false) {
+  if (elle) toast('Güncelleniyor…', null, null, 4000);
+  const yeni = await yayindakiSurum();
+  if (!elle && (!yeni || yeni === SURUM)) return;
+  if (!elle) {
+    const inp = $('#hizli');
+    if (!$('#sheet').hidden || (inp && inp.value) || KAYIT) { toast(`Yeni sürüm var (v${yeni})`, 'Güncelle', () => guncelle(true), 8000); return; }
+  }
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    await reg?.update();
+    for (const k of await caches.keys()) await caches.delete(k);
+  } catch {}
+  location.reload();
+}
+setTimeout(() => guncelle(false), 2500);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') guncelle(false); });
 
 // ---------- Service worker (güncellemeler) ----------
 if ('serviceWorker' in navigator) {
