@@ -218,3 +218,9 @@ label.alan > span { display: block; font-size: 13px; font-weight: 700; color: va
 .kod { font-family: ui-monospace, Menlo, monospace; font-size: 13px; word-break: break-all; background: var(--kart2); padding: 10px; border-radius: 12px; border: 1px dashed var(--cizgi); }
 .surum { text-align: center; color: var(--soluk); font-size: 12px; margin-top: 24px; }
 .cevrimdisi { background: var(--uyari-acik); color: var(--uyari); font-size: 13px; font-weight: 700; text-align: center; padding: 6px; border-radius: 12px; margin-bottom: 8px; }
+
+/* Şifre göster/gizle */
+.sifre-kutu { position: relative; }
+.sifre-kutu input { padding-right: 50px; }
+.goz { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 42px; height: 42px; display: grid; place-items: center; color: var(--soluk); }
+.goz svg { width: 22px; height: 22px; }

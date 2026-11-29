@@ -1,6 +1,6 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {
-  getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
+  initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
   sendPasswordResetEmail, signOut, updateProfile,
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {
@@ -10,11 +10,12 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk } from './parser.js';
 
-const SURUM = '1.1.0';
+const SURUM = '1.2.0';
 
 // ---------- Firebase ----------
 const fb = initializeApp(firebaseConfig);
-const auth = getAuth(fb);
+// Oturum telefonda kalıcı saklanır (önce IndexedDB, olmazsa localStorage) — bir kez giriş yeterli.
+const auth = initializeAuth(fb, { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
 const db = initializeFirestore(fb, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
 
 // ---------- Durum ----------
@@ -83,6 +84,8 @@ const IKON = {
   rapor: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg>',
   sabit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19M6.5 15h4"/></svg>',
   ayar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>',
+  goz: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  gozKapali: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.8 3.7M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/></svg>',
   mik: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg>',
 };
 
@@ -128,8 +131,10 @@ function girisEkrani(mod = 'giris', hata = '') {
     ${hata ? `<p class="hata">${esc(hata)}</p>` : ''}
     <form id="f">
       ${kayit ? '<label class="alan"><span>Adın (uygulamada görünecek)</span><input name="ad" required autocomplete="given-name" placeholder="Örn: Kaan"></label>' : ''}
-      <label class="alan"><span>E-posta</span><input name="eposta" type="email" required autocomplete="email" inputmode="email"></label>
-      <label class="alan"><span>Şifre ${kayit ? '(en az 6 karakter)' : ''}</span><input name="sifre" type="password" required minlength="6" autocomplete="${kayit ? 'new-password' : 'current-password'}"></label>
+      <label class="alan"><span>E-posta</span><input name="eposta" type="email" required autocomplete="username" inputmode="email" autocapitalize="off" value="${esc(sonEposta())}"></label>
+      <label class="alan"><span>Şifre ${kayit ? '(en az 6 karakter)' : ''}</span>
+        <div class="sifre-kutu"><input name="sifre" type="password" required minlength="6" autocomplete="${kayit ? 'new-password' : 'current-password'}">
+        <button type="button" class="goz" id="goz" aria-label="Şifreyi göster">${IKON.goz}</button></div></label>
       <button class="btn ana tam" type="submit">${kayit ? 'Hesap oluştur' : 'Giriş yap'}</button>
     </form>
     <p style="text-align:center;margin-top:18px">
@@ -138,6 +143,13 @@ function girisEkrani(mod = 'giris', hata = '') {
     ${kayit ? '' : '<p style="text-align:center"><button class="link" id="unuttum">Şifremi unuttum</button></p>'}
   </div>`;
   $('#degis').onclick = () => girisEkrani(kayit ? 'giris' : 'kayit');
+  $('#goz').onclick = () => {
+    const i = $('[name=sifre]'), ac = i.type === 'password';
+    i.type = ac ? 'text' : 'password';
+    $('#goz').innerHTML = ac ? IKON.gozKapali : IKON.goz;
+    $('#goz').setAttribute('aria-label', ac ? 'Şifreyi gizle' : 'Şifreyi göster');
+  };
+  if (!kayit && sonEposta()) setTimeout(() => $('[name=sifre]')?.focus(), 200);
   $('#unuttum')?.addEventListener('click', async () => {
     const e = $('[name=eposta]').value.trim();
     if (!e) return girisEkrani('giris', 'Önce e-posta adresini yaz.');
@@ -148,6 +160,7 @@ function girisEkrani(mod = 'giris', hata = '') {
     const f = new FormData(ev.target);
     const btn = ev.target.querySelector('button[type=submit]');
     btn.disabled = true;
+    try { localStorage.setItem('kg-eposta', f.get('eposta').trim()); } catch {}
     try {
       if (kayit) {
         kayitOluyor = true;
@@ -166,6 +179,8 @@ function girisEkrani(mod = 'giris', hata = '') {
     }
   };
 }
+
+function sonEposta() { try { return localStorage.getItem('kg-eposta') || ''; } catch { return ''; } }
 
 function hataMetni(e) {
   const m = {
@@ -263,7 +278,15 @@ const katil = new URLSearchParams(location.search).get('katil');
 if (katil) localStorage.setItem('kg-katil', katil);
 
 let kayitOluyor = false;
+let authGeldi = false;
+setTimeout(() => {
+  if (authGeldi) return;
+  let denendi = false; try { denendi = sessionStorage.getItem('kg-auth-yeniden') === '1'; sessionStorage.setItem('kg-auth-yeniden', '1'); } catch {}
+  if (!denendi) location.reload(); else girisEkrani();
+}, 8000);
 onAuthStateChanged(auth, (u) => {
+  authGeldi = true;
+  try { sessionStorage.removeItem('kg-auth-yeniden'); } catch {}
   if (u) { if (!kayitOluyor && (!S.user || S.user.uid !== u.uid)) { dinlemeyiBirak(); baslat(u); } }
   else {
     dinlemeyiBirak(); Object.assign(S, { user: null, profil: null, hane: null, hid: null, tx: [], subs: [], debts: [] }); girisEkrani(); }
