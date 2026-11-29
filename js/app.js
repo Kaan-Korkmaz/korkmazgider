@@ -10,7 +10,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, AKIS, grupBul, kategoriAyarUygula, kategoriAyarKopya } from './parser.js';
 
-const SURUM = '2.3.0';
+const SURUM = '2.4.0';
 
 // ---------- Firebase ----------
 const fb = initializeApp(firebaseConfig);
@@ -493,7 +493,7 @@ function satirTx(t) {
   return `<button class="satir" data-tx="${t.id}">
     ${katIkon(t.kategori)}
     <span class="orta"><span class="baslik">${esc(t.not || k.ad)}</span>
-      <span class="detay">${kisiRozet(t.kim)}<span>${esc(k.ad)}${t.kimle ? ` · ${esc(kimleAd(t.kimle))}` : ''}</span></span></span>
+      <span class="detay">${kisiRozet(t.kim)}<span>${esc(k.ad)}${t.kimle ? ` · ${esc(kimleAd(t.kimle))}` : ''}${t.doviz ? ` · ${paraF.format(t.doviz.miktar)} ${PB[t.doviz.kod] || t.doviz.kod}` : ''}</span></span></span>
     <span class="tutar ${t.tur}-y">${t.tur === 'gelir' ? '+' : '−'}${para(t.tutar)}</span>
   </button>`;
 }
@@ -749,6 +749,23 @@ function sonUrunler() {
   }
   return r;
 }
+// ---------- Döviz: TCMB kuru (Frankfurter API üzerinden; tarayıcıdan çağrılabiliyor) ----------
+const PB = { TRY: '₺', USD: '$', EUR: '€' };
+async function kurAl(kod) {
+  const ak = 'kg-kur-' + kod;
+  let eski = null;
+  try { eski = JSON.parse(localStorage.getItem(ak) || 'null'); if (eski && Date.now() - eski.alindi < 3 * 3600e3) return eski; } catch {}
+  let j;
+  try {
+    const r = await fetch(`https://api.frankfurter.dev/v2/rate/${kod}/TRY?providers=TCMB`);
+    if (!r.ok) throw new Error('kur ' + r.status);
+    j = await r.json();
+    if (!(j.rate > 0)) throw new Error('kur yok');
+  } catch (e) { if (eski) return eski; throw e; } // internet yoksa son alınan kur
+  const k = { oran: j.rate, tarih: j.date, alindi: Date.now() };
+  try { localStorage.setItem(ak, JSON.stringify(k)); } catch {}
+  return k;
+}
 function uyariHTML() {
   const yak = yaklasanlar(3);
   if (!yak.length) return '';
@@ -793,7 +810,8 @@ function ekleSayfa() {
            <input id="baska-yazi" class="buyuk-giris gizli" placeholder="Yaz…" autocomplete="off" enterkeyhint="next" style="margin-top:10px">`}
     </section>` : ''}
     <section id="a-tutar" class="${secimVar && !E.secim ? 'gizli' : ''}">
-      <label class="tutar-kutu"><input id="tutar" type="text" inputmode="decimal" placeholder="Kaç para?" autocomplete="off" enterkeyhint="done"><span>₺</span></label>
+      <div class="tutar-kutu"><input id="tutar" type="text" inputmode="decimal" placeholder="Kaç para?" autocomplete="off" enterkeyhint="done"><button type="button" id="pb" class="pb" aria-label="Para birimi">₺</button></div>
+      <div id="kur-bilgi" class="kur-bilgi gizli"></div>
       <input id="ek-not" class="ek-not" placeholder="${esc(A.not || 'Not (isteğe bağlı)')}" autocomplete="off">
       <button class="btn ana tam buyuk-btn" id="kaydet">${gelir ? 'Geliri Kaydet' : 'Kaydet'}</button>
       <div class="ek-secenek"><button type="button" id="gun-btn">📅 <span id="gun-yazi">Bugün</span></button></div>
@@ -879,6 +897,31 @@ function baglaEkle() {
   else if ($('#yazi') && !A.kim) $('#yazi').focus();
 
   inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#kaydet').click(); } };
+  // Para birimi: ₺ simgesine dokun → $ → € → ₺ (TCMB kuruyla TL'ye çevrilir)
+  let pb = 'TRY', kur = null;
+  const kurYaz = () => {
+    const kb = $('#kur-bilgi');
+    if (pb === 'TRY' || !kur) { kb.classList.add('gizli'); return; }
+    const m = sayi(inp.value);
+    const t = new Date(kur.tarih);
+    kb.classList.remove('gizli');
+    kb.innerHTML = `${m > 0 ? `<b>≈ ${para(m * kur.oran)}</b> · ` : ''}1 ${PB[pb]} = ${paraF.format(kur.oran)} ₺ <small>(TCMB, ${t.getDate()} ${AYLAR[t.getMonth()].slice(0, 3)})</small>`;
+  };
+  inp.addEventListener('input', kurYaz);
+  $('#pb').onclick = async () => {
+    const sira = ['TRY', 'USD', 'EUR'];
+    pb = sira[(sira.indexOf(pb) + 1) % sira.length];
+    $('#pb').textContent = PB[pb]; kur = null; kurYaz();
+    inp.focus();
+    if (pb === 'TRY') return;
+    const istenen = pb;
+    try {
+      const k = await kurAl(istenen);
+      if (pb === istenen) { kur = k; kurYaz(); }
+    } catch {
+      if (pb === istenen) { pb = 'TRY'; $('#pb').textContent = '₺'; kurYaz(); toast('Kur alınamadı, internet bağlantısını kontrol et'); }
+    }
+  };
   let gun = 0;
   $('#gun-btn').onclick = () => {
     gun = (gun + 1) % 3;
@@ -886,8 +929,11 @@ function baglaEkle() {
     $('#tarih-sec').classList.toggle('gizli', gun !== 2);
   };
   $('#kaydet').onclick = () => {
-    const tutar = sayi(inp.value);
-    if (!(tutar > 0)) { toast('Tutarı yaz'); inp.focus(); return; }
+    const miktar = sayi(inp.value);
+    if (!(miktar > 0)) { toast('Tutarı yaz'); inp.focus(); return; }
+    if (pb !== 'TRY' && !kur) { toast('Kur bekleniyor, bir saniye'); return; }
+    const tutar = pb === 'TRY' ? miktar : Math.round(miktar * kur.oran * 100) / 100;
+    const doviz = pb === 'TRY' ? {} : { doviz: { kod: pb, miktar, kur: kur.oran, kurTarih: kur.tarih } };
     const d = new Date(); if (gun === 1) d.setDate(d.getDate() - 1);
     const tarih = gun === 2 ? ($('#tarih-sec').value || bugunS()) : ymd(d);
     const grup = GRUPLAR.find((g) => g.id === E.grup);
@@ -899,7 +945,7 @@ function baglaEkle() {
     if (A.kisiler && secim) { kimUid = secim; urun = `${kisiAdi(secim)} ${kategori(E.kat).ad}`; }
     const ad = urun || kategori(E.kat).ad;
     const veri = { tutar, tur: grup?.gelir ? 'gelir' : 'gider', kategori: E.kat, urun: ad, icerik: urun ? [urun] : [], not: not ? `${ad} · ${not}` : ad,
-      tarih, kim: kimUid, ekleyen: S.user.uid, zaman: serverTimestamp(), ...(A.kim && kim ? { kimle: kim } : {}) };
+      tarih, kim: kimUid, ekleyen: S.user.uid, zaman: serverTimestamp(), ...(A.kim && kim ? { kimle: kim } : {}), ...doviz };
     const ref = doc(kol('tx'));
     yaz(setDoc(ref, veri));
     inp.blur();
