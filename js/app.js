@@ -5,12 +5,12 @@ import {
 } from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-auth.js';
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, setDoc, updateDoc,
-  deleteDoc, addDoc, collection, onSnapshot, serverTimestamp, arrayUnion,
+  deleteDoc, addDoc, collection, onSnapshot, serverTimestamp, arrayUnion, deleteField,
 } from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, grupBul } from './parser.js';
 
-const SURUM = '1.4.3';
+const SURUM = '1.5.0';
 
 // ---------- Firebase ----------
 const fb = initializeApp(firebaseConfig);
@@ -283,10 +283,10 @@ function haneyeBaglan(hid) {
   bag('debts', (a, b) => (a.gun || 0) - (b.gun || 0));
 }
 
-let SES = null, SES_KURULMADI = false;
+let SES = null;
 function sesYukle() {
   if (SES) return;
-  import('./ses.js').then((m) => { if (m.sesHazirla(fb)) SES = m; else SES_KURULMADI = true; }).catch((e) => console.warn('Ses modülü yüklenemedi', e));
+  import('./ses.js').then((m) => { SES = m; }).catch((e) => console.warn('Ses modülü yüklenemedi', e));
 }
 
 async function baslat(user) {
@@ -526,7 +526,7 @@ let KAYIT = null, kayitZaman = null;
 async function sesliGiris(inp) {
   const btn = $('#mik');
   if (KAYIT) { kayitBitir(inp); return; }
-  if (SES_KURULMADI) { toast('Sesli giriş birazdan açılacak (kurulum sürüyor). Şimdilik yazarak ya da Ekle sekmesinden ekle.', null, null, 5000); return; }
+  if (!S.hane?.geminiAnahtar) { toast('Sesli giriş için Ayarlar → Sesli Giriş bölümüne anahtarı ekle', 'Ayarlar', () => { S.sekme = 'ayar'; ciz(); }, 6000); return; }
   if (!SES) { sesYukle(); toast('Ses hazırlanıyor, 2 saniye sonra tekrar dene'); return; }
   if (!navigator.mediaDevices?.getUserMedia) { toast('Bu cihazda mikrofon desteklenmiyor'); return; }
   try {
@@ -555,13 +555,14 @@ async function kayitBitir(inp) {
   try {
     const kategoriler = [...GIDER_KATEGORI, ...GELIR_KATEGORI].map((c) => `${c.id} (${c.ad})`).join(', ');
     const urunler = Object.values(URUNLER).flat().join(', ');
-    const r = await SES.sesiAnla({ ses: veri, kategoriler, urunler, bugun: bugunS() });
+    const r = await SES.sesiAnla({ anahtar: S.hane.geminiAnahtar, ses: veri, kategoriler, urunler, bugun: bugunS() });
     if (on) on.innerHTML = '';
     sesKayitlariEkle(r, inp);
   } catch (e) {
     console.error(e);
     if (on) on.innerHTML = '';
-    toast('Ses anlaşılamadı: ' + (e.code || e.message || 'bağlantı hatası'), null, null, 6000);
+    const m = e.code === 403 || e.code === 401 || e.code === 400 ? 'Anahtar geçersiz ya da kısıtlı. Ayarlar → Sesli Giriş' : e.code === 429 ? 'Günlük ücretsiz ses hakkı doldu, yarın tekrar dene' : 'Ses anlaşılamadı: ' + (e.message || 'bağlantı hatası');
+    toast(m, null, null, 6000);
   }
 }
 
@@ -1008,6 +1009,12 @@ function ayarSayfa() {
       <div style="display:flex;gap:8px"><input id="ad" value="${esc(kisiAdi(S.user.uid))}" style="flex:1"><button class="btn" id="ad-kaydet">Kaydet</button></div></label>
   </div>
   <div class="kart">
+    <b>🎤 Sesli Giriş</b> ${S.hane.geminiAnahtar ? '<span class="rozet tamam">Açık ✓</span>' : '<span class="rozet uyari">Kurulmadı</span>'}
+    <p style="font-size:14px;color:var(--soluk);margin:6px 0 10px">Google AI Studio'dan alınan ücretsiz Gemini anahtarı. Bir kez eklemen yeter, eşinin telefonunda da çalışır.</p>
+    <div class="sifre-kutu"><input id="gemini" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${S.hane.geminiAnahtar ? '•••••••• (kayıtlı)' : 'Anahtarı buraya yapıştır'}" style="width:100%;height:46px;padding:0 50px 0 12px;border-radius:14px;border:1px solid var(--cizgi);background:var(--kart2);font-size:16px"><button type="button" class="goz" id="gemini-goz" aria-label="Göster">${IKON.goz}</button></div>
+    <div style="display:flex;gap:8px;margin-top:8px"><button class="btn kucuk ana" id="gemini-kaydet">Kaydet</button>${S.hane.geminiAnahtar ? '<button class="btn kucuk tehlike" id="gemini-sil">Kaldır</button>' : ''}</div>
+  </div>
+  <div class="kart">
     <b>Yedek & Dışa Aktarma</b>
     <p style="font-size:14px;color:var(--soluk);margin:6px 0 10px">Veriler internette güvenle saklanıyor. İstersen Excel'de açmak için indir.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn kucuk" id="csv">Harcamaları İndir (CSV)</button><button class="btn kucuk" id="json">Tam Yedek (JSON)</button></div>
@@ -1038,6 +1045,14 @@ function baglaAyar() {
     yaz(setDoc(doc(db, 'users', S.user.uid), { ad }, { merge: true }));
     toast('Kaydedildi');
   };
+  $('#gemini-goz').onclick = () => { const i = $('#gemini'); i.type = i.type === 'password' ? 'text' : 'password'; };
+  $('#gemini-kaydet').onclick = () => {
+    const v = $('#gemini').value.trim();
+    if (v.length < 20) { toast('Anahtarı tam yapıştır'); return; }
+    yaz(updateDoc(hRef(), { geminiAnahtar: v }));
+    toast('Sesli giriş açıldı 🎤 Ana sayfada mikrofona bas');
+  };
+  $('#gemini-sil')?.addEventListener('click', () => { yaz(updateDoc(hRef(), { geminiAnahtar: deleteField() })); toast('Anahtar kaldırıldı'); });
   $('#csv').onclick = () => {
     const satirlar = [['Tarih', 'Tür', 'Kategori', 'Açıklama', 'Tutar', 'Kim']].concat(
       S.tx.map((t) => [t.tarih, t.tur, kategori(t.kategori).ad, t.not || '', String(t.tutar).replace('.', ','), t.kim === 'ortak' ? 'Ortak' : kisiAdi(t.kim)]));

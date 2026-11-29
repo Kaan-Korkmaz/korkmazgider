@@ -1,19 +1,6 @@
-// Uygulama içinden sesli kayıt: mikrofon → WAV → Gemini (Firebase AI Logic) → kayıt listesi.
-// iPhone ana ekran uygulamasında tarayıcının ses tanıması çalışmadığı için ses buluta gönderilir.
-import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-app-check.js';
-import { getAI, getGenerativeModel, GoogleAIBackend } from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-ai.js';
-import { RECAPTCHA_SITE_KEY } from './firebase-config.js';
-
-let ai = null;
-export function sesHazirla(app) {
-  if (ai) return true;
-  if (!RECAPTCHA_SITE_KEY || RECAPTCHA_SITE_KEY.startsWith('DOLDUR')) return false; // kurulum bitmedi
-  const yerel = ['localhost', '127.0.0.1'].includes(location.hostname);
-  if (yerel) self.FIREBASE_APPCHECK_DEBUG_TOKEN = true; // bilgisayarda test için
-  initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(RECAPTCHA_SITE_KEY), isTokenAutoRefreshEnabled: true });
-  ai = getAI(app, { backend: new GoogleAIBackend() });
-  return true;
-}
+// Uygulama içinden sesli kayıt: mikrofon → WAV → Gemini API (Google AI Studio anahtarı, ücretsiz katman) → kayıt listesi.
+// iPhone ana ekran uygulamasında tarayıcının ses tanıması çalışmadığı için ses Gemini'ye gönderilir.
+// Anahtar koda gömülmez: hane kaydında (sadece hane üyelerinin okuyabildiği Firestore belgesinde) durur.
 
 // ---------- Kayıt (MediaRecorder yerine ham PCM: iOS'ta daha güvenilir) ----------
 export async function kayitBaslat() {
@@ -24,17 +11,10 @@ export async function kayitBaslat() {
   const kaynak = ctx.createMediaStreamSource(akis);
   const isleyici = ctx.createScriptProcessor(4096, 1, 1);
   const parcalar = [];
-  let seviye = 0;
-  isleyici.onaudioprocess = (e) => {
-    const d = e.inputBuffer.getChannelData(0);
-    parcalar.push(new Float32Array(d));
-    let t = 0; for (let i = 0; i < d.length; i += 16) t = Math.max(t, Math.abs(d[i]));
-    seviye = t;
-  };
+  isleyici.onaudioprocess = (e) => { parcalar.push(new Float32Array(e.inputBuffer.getChannelData(0))); };
   kaynak.connect(isleyici);
   isleyici.connect(ctx.destination);
   return {
-    seviye: () => seviye,
     async durdur() {
       isleyici.disconnect(); kaynak.disconnect();
       akis.getTracks().forEach((t) => t.stop());
@@ -78,6 +58,7 @@ function base64(u8) {
 
 // ---------- Gemini ile anlama ----------
 const MODELLER = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+const UC = 'https://generativelanguage.googleapis.com/v1beta/models/';
 
 function talimat(kategoriler, urunler, bugun) {
   return `Sen bir Türk ailesinin harcama uygulamasının asistanısın. Sana Türkçe bir ses kaydı (ya da metin) veriliyor.
@@ -91,20 +72,29 @@ Kurallar: "bin" = 1000 (ör. "iki bin üç yüz" = 2300). Tutar söylenmeyen kal
 Hiç harcama anlaşılmadıysa "kayitlar": [] döndür.`;
 }
 
-export async function sesiAnla({ ses, metin, kategoriler, urunler, bugun }) {
-  if (!ai) throw new Error('Ses hazırlanmadı');
-  const parcalar = [talimat(kategoriler, urunler, bugun)];
-  if (ses) parcalar.push({ inlineData: { data: base64(ses), mimeType: 'audio/wav' } });
-  if (metin) parcalar.push(`Metin: ${metin}`);
+export async function sesiAnla({ anahtar, ses, metin, kategoriler, urunler, bugun }) {
+  if (!anahtar) { const e = new Error('Sesli giriş anahtarı yok'); e.code = 'anahtar-yok'; throw e; }
+  const parts = [{ text: talimat(kategoriler, urunler, bugun) }];
+  if (ses) parts.push({ inline_data: { mime_type: 'audio/wav', data: base64(ses) } });
+  if (metin) parts.push({ text: `Metin: ${metin}` });
+  const govde = JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0 } });
   let son;
   for (const ad of MODELLER) {
     try {
-      const model = getGenerativeModel(ai, { model: ad, generationConfig: { responseMimeType: 'application/json', temperature: 0 } });
-      const r = await model.generateContent(parcalar);
-      const t = r.response.text().replace(/^```(json)?|```$/g, '').trim();
-      const j = JSON.parse(t);
-      return { metin: j.metin || '', kayitlar: Array.isArray(j.kayitlar) ? j.kayitlar : [], model: ad };
-    } catch (e) { son = e; console.warn('Model hatası', ad, e); }
+      const r = await fetch(`${UC}${ad}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': anahtar }, body: govde });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        const e = new Error(j?.error?.message || `HTTP ${r.status}`); e.code = r.status;
+        if (r.status === 400 || r.status === 401 || r.status === 403) throw e; // anahtar hatası: diğer modeli deneme
+        son = e; continue;
+      }
+      const t = (j.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('').replace(/^```(json)?|```$/g, '').trim();
+      const v = JSON.parse(t);
+      return { metin: v.metin || '', kayitlar: Array.isArray(v.kayitlar) ? v.kayitlar : [], model: ad };
+    } catch (e) {
+      if (e.code === 400 || e.code === 401 || e.code === 403) throw e;
+      son = e; console.warn('Model hatası', ad, e);
+    }
   }
   throw son;
 }

@@ -9,5 +9,3 @@ export const firebaseConfig = {
   appId: '1:385519805971:web:d75714adaed6e2855f81e6',
 };
 
-// App Check (reCAPTCHA Enterprise) site anahtarı — sesli giriş (Gemini) için gerekli. Gizli değildir.
-export const RECAPTCHA_SITE_KEY = 'DOLDURULACAK';
