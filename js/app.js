@@ -10,7 +10,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, grupBul } from './parser.js';
 
-const SURUM = '1.4.2';
+const SURUM = '1.4.3';
 
 // ---------- Firebase ----------
 const fb = initializeApp(firebaseConfig);

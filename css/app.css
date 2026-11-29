@@ -299,3 +299,11 @@ html, body { overflow-x: hidden; max-width: 100%; overscroll-behavior-x: none; }
 #app { overflow-x: hidden; overflow-x: clip; max-width: 100vw; }
 .sayfa { overflow-x: hidden; overflow-x: clip; }
 .hizli-cipler { margin: 0; padding-left: 2px; }
+
+/* Alt pencereler (Kaydı Düzenle vb.) de sağa-sola kaymaz; iPhone tarih kutusu taşmasın */
+.sheet { overflow-x: hidden; overflow-x: clip; touch-action: pan-y; overscroll-behavior: contain; }
+.sheet *, .sayfa * { min-width: 0; max-width: 100%; }
+input, select, textarea { max-width: 100%; }
+input[type="date"] { -webkit-appearance: none; appearance: none; display: block; width: 100%; min-width: 0; text-align: left; line-height: 46px; }
+input[type="date"]::-webkit-date-and-time-value { text-align: left; }
+.kat-izgara button { overflow: hidden; }
