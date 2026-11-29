@@ -10,7 +10,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, grupBul, kategoriAyarUygula, kategoriAyarKopya } from './parser.js';
 
-const SURUM = '1.8.1';
+const SURUM = '1.8.2';
 
 // ---------- Firebase ----------
 const fb = initializeApp(firebaseConfig);
@@ -491,45 +491,67 @@ function kayitSil(id) {
 }
 function baglaKayitlar() {
   $('#daha')?.addEventListener('click', () => { S.kayitLimit = (S.kayitLimit || 150) + 150; ciz(true); });
-  const ACIK = 104;
-  let acikOlan = null; // aynı anda tek satır açık
+  const ACIK = 104;           // buton genişliği
+  const ESIK = 40;            // ikinci çekişte işlem eşiği
+  const HIZ = 0.45;           // px/ms: hızlı fiske
+  let acikOlan = null;        // aynı anda tek satır açık
   app.querySelectorAll('.kaydir').forEach((sar) => {
     const satir = sar.querySelector('.satir'), sil = sar.querySelector('.sil-arka'), duz = sar.querySelector('.duz-arka');
     const tx = () => S.tx.find((t) => t.id === sar.dataset.kid);
-    let x0 = 0, y0 = 0, yon = null, dx = 0, durum = 0, oynadi = false, basildi = false; // durum: 0 kapalı, 1 sağda Sil açık, -1 solda Güncelle açık
+    let durum = 0;            // 0 kapalı, 1 sağda Sil açık, -1 solda Güncelle açık
+    let x0 = 0, y0 = 0, t0 = 0, dx = 0, yon = null, aktif = false, oynadi = false, kare = 0, hedefX = 0;
     const taban = () => (durum === 1 ? -ACIK : durum === -1 ? ACIK : 0);
-    const konum = (v, anim) => {
-      satir.style.transition = anim ? 'transform .22s ease' : 'none';
-      satir.style.transform = `translateX(${v}px)`;
+    // Sınırın ötesinde lastik etkisi
+    const lastik = (v) => { const m = ACIK * 1.6; return Math.abs(v) <= m ? v : Math.sign(v) * (m + (Math.abs(v) - m) * 0.3); };
+    const ciz2 = (v) => {
+      satir.style.transform = `translate3d(${v}px,0,0)`;
       sil.style.opacity = v < 0 ? Math.min(1, -v / 50) : 0;
       duz.style.opacity = v > 0 ? Math.min(1, v / 50) : 0;
     };
-    const kapat = () => { durum = 0; konum(0, true); if (acikOlan === kapat) acikOlan = null; };
-    const ac = (d) => { if (acikOlan && acikOlan !== kapat) acikOlan(); durum = d; konum(taban(), true); acikOlan = kapat; };
-    const silYap = () => { konum(-sar.offsetWidth, true); setTimeout(() => kayitSil(sar.dataset.kid), 200); };
-    const duzYap = () => { kapat(); kayitSheet(tx()); };
-    sar.addEventListener('pointerdown', (e) => { basildi = true; x0 = e.clientX; y0 = e.clientY; yon = null; dx = 0; oynadi = false; });
-    sar.addEventListener('pointermove', (e) => {
-      if (!basildi) return;
-      const mx = e.clientX - x0, my = e.clientY - y0;
-      if (!yon && (Math.abs(mx) > 8 || Math.abs(my) > 8)) yon = Math.abs(mx) > Math.abs(my) ? 'x' : 'y';
-      if (yon !== 'x') return;
-      oynadi = true; dx = mx;
-      konum(Math.max(-ACIK * 1.8, Math.min(ACIK * 1.8, taban() + dx)), false);
-    });
-    const bitir = () => {
-      if (!basildi) return; basildi = false;
-      if (yon !== 'x') return;
-      if (durum === 0) {                 // ilk çekiş: sadece buton açılır
-        if (dx < -45) ac(1); else if (dx > 45) ac(-1); else kapat();
-      } else if (durum === 1) {          // Sil açıkken tekrar sola çek: sil
-        if (dx < -40) silYap(); else if (dx > 30) kapat(); else ac(1);
-      } else {                           // Güncelle açıkken tekrar sağa çek: düzenle
-        if (dx > 40) duzYap(); else if (dx < -30) kapat(); else ac(-1);
-      }
+    const git = (v, anim = true) => {
+      cancelAnimationFrame(kare);
+      satir.style.transition = anim ? 'transform .28s cubic-bezier(.2,.9,.3,1.05)' : 'none';
+      sil.style.transition = duz.style.transition = anim ? 'opacity .2s' : 'none';
+      ciz2(v);
     };
-    sar.addEventListener('pointerup', bitir);
-    sar.addEventListener('pointercancel', bitir);
+    const kapat = () => { durum = 0; git(0); if (acikOlan === kapat) acikOlan = null; };
+    const ac = (d) => { if (acikOlan && acikOlan !== kapat) acikOlan(); durum = d; git(taban()); acikOlan = kapat; };
+    const silYap = () => { satir.style.transition = 'transform .22s ease-in'; ciz2(-sar.offsetWidth); setTimeout(() => kayitSil(sar.dataset.kid), 200); };
+    const duzYap = () => { kapat(); kayitSheet(tx()); };
+
+    const basla = (x, y) => { x0 = x; y0 = y; t0 = performance.now(); dx = 0; yon = null; aktif = true; oynadi = false; };
+    const hareket = (x, y, e) => {
+      if (!aktif) return;
+      const mx = x - x0, my = y - y0;
+      if (!yon) {
+        if (Math.abs(mx) < 7 && Math.abs(my) < 7) return;
+        yon = Math.abs(mx) > Math.abs(my) * 1.1 ? 'x' : 'y';
+        if (yon === 'x') { satir.style.transition = 'none'; sil.style.transition = duz.style.transition = 'none'; if (acikOlan && acikOlan !== kapat) acikOlan(); }
+      }
+      if (yon !== 'x') return;
+      if (e.cancelable) e.preventDefault(); // dikey kaydırmayı durdur
+      oynadi = true; dx = mx;
+      hedefX = lastik(taban() + dx);
+      cancelAnimationFrame(kare);
+      kare = requestAnimationFrame(() => ciz2(hedefX)); // kare başına tek güncelleme
+    };
+    const bitir = () => {
+      if (!aktif) return; aktif = false;
+      if (yon !== 'x') return;
+      const hiz = dx / Math.max(1, performance.now() - t0); // px/ms (+ sağa, - sola)
+      const sola = dx < -ESIK || hiz < -HIZ, saga = dx > ESIK || hiz > HIZ;
+      if (durum === 0) { if (sola) ac(1); else if (saga) ac(-1); else kapat(); }   // ilk çekiş: sadece buton
+      else if (durum === 1) { if (sola) silYap(); else if (saga) kapat(); else ac(1); }      // Sil açık: tekrar sola = sil
+      else { if (saga) duzYap(); else if (sola) kapat(); else ac(-1); }                    // Güncelle açık: tekrar sağa = düzenle
+    };
+    sar.addEventListener('touchstart', (e) => { if (e.touches.length === 1) basla(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+    sar.addEventListener('touchmove', (e) => hareket(e.touches[0].clientX, e.touches[0].clientY, e), { passive: false });
+    sar.addEventListener('touchend', bitir);
+    sar.addEventListener('touchcancel', () => { aktif = false; if (yon === 'x') git(taban()); });
+    // Bilgisayarda fareyle de çalışsın
+    sar.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') basla(e.clientX, e.clientY); });
+    sar.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') hareket(e.clientX, e.clientY, e); });
+    sar.addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse') bitir(); });
     satir.onclick = (e) => {
       if (oynadi) { oynadi = false; e.preventDefault(); return; }
       if (durum !== 0) { kapat(); return; }

@@ -379,3 +379,8 @@ h2 small { font-size: 12px; }
 .urun-cipler { display: flex; flex-wrap: wrap; gap: 6px; }
 .urun-cip { display: inline-flex; align-items: center; gap: 4px; padding: 6px 6px 6px 11px; border-radius: 12px; background: var(--kart2); border: 1px solid var(--cizgi); font-weight: 600; font-size: 14px; }
 .urun-cip button { width: 24px; height: 24px; border-radius: 8px; color: var(--soluk); font-size: 12px; }
+
+/* Kaydırma akıcılığı */
+.kaydir { touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+.kaydir .satir { will-change: transform; backface-visibility: hidden; -webkit-tap-highlight-color: transparent; transform: translate3d(0,0,0); }
+.sil-arka, .duz-arka { will-change: opacity; }
