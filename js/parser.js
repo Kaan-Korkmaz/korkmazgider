@@ -172,3 +172,38 @@ export const KAT_RENK = {
   maas: '#14b06a', ek: '#2fbf8f', kira_g: '#3ac0a0', iade: '#5ad1c9', diger_g: '#7cc4a0',
 };
 export const katRenk = (id) => KAT_RENK[id] || '#9aa0b4';
+
+// "Ekle" sekmesi: Ana grup → kategori → ürün
+export const GRUPLAR = [
+  { id: 'market', ad: 'Market', ikon: '🛒', alt: ['market', 'alkol', 'sigara'] },
+  { id: 'yemeicme', ad: 'Yeme-İçme', ikon: '🍽️', alt: ['yemek'] },
+  { id: 'evfatura', ad: 'Ev & Faturalar', ikon: '🏠', alt: ['kira', 'fatura', 'ev'] },
+  { id: 'ulasim', ad: 'Ulaşım', ikon: '🚗', alt: ['ulasim'] },
+  { id: 'saglikbakim', ad: 'Sağlık & Bakım', ikon: '💊', alt: ['saglik', 'bakim'] },
+  { id: 'alisveris', ad: 'Alışveriş', ikon: '🛍️', alt: ['giyim', 'teknoloji', 'hediye'] },
+  { id: 'eglence', ad: 'Eğlence', ikon: '🎉', alt: ['eglence'] },
+  { id: 'diger', ad: 'Diğer', ikon: '📦', alt: ['evcil', 'abonelik', 'borc', 'diger'] },
+  { id: 'gelir', ad: 'Gelir', ikon: '💰', alt: ['maas', 'ek', 'kira_g', 'iade', 'diger_g'], gelir: true },
+];
+export const URUNLER = {
+  market: ['Genel Alışveriş', 'Ekmek', 'Süt', 'Yumurta', 'Peynir', 'Et & Tavuk', 'Meyve & Sebze', 'Su', 'İçecek', 'Atıştırmalık', 'Kahvaltılık', 'Temizlik'],
+  alkol: ['Bira', 'Şarap', 'Rakı', 'Viski', 'Votka', 'Cin', 'Likör'],
+  sigara: ['Sigara', 'Tütün', 'Puro', 'Elektronik Sigara', 'Çakmak'],
+  yemek: ['Restoran', 'Fast Food', 'Döner & Kebap', 'Pizza', 'Kahve', 'Tatlı', 'Paket Servis', 'Kahvaltı'],
+  kira: ['Kira', 'Aidat'],
+  fatura: ['Elektrik', 'Doğalgaz', 'Su', 'İnternet', 'Telefon'],
+  ev: ['Ev Eşyası', 'Mobilya', 'Mutfak', 'Tamir', 'Temizlik Malzemesi'],
+  ulasim: ['Benzin', 'Dizel', 'LPG', 'Toplu Taşıma', 'Taksi', 'Otopark', 'Köprü & Otoyol', 'Araç Bakım'],
+  saglik: ['Eczane', 'Doktor', 'Diş', 'Tahlil', 'Gözlük'],
+  bakim: ['Kuaför & Berber', 'Kozmetik', 'Parfüm', 'Cilt Bakımı'],
+  giyim: ['Kıyafet', 'Ayakkabı', 'Çanta & Aksesuar', 'İç Giyim'],
+  teknoloji: ['Telefon', 'Bilgisayar', 'Kulaklık', 'Aksesuar'],
+  hediye: ['Doğum Günü', 'Çiçek', 'Özel Gün'],
+  eglence: ['Sinema', 'Konser', 'Bar', 'Oyun', 'Tatil', 'Gezi'],
+  evcil: ['Mama', 'Veteriner', 'Kum', 'Oyuncak'],
+  abonelik: ['Netflix', 'Spotify', 'YouTube', 'Spor Salonu', 'Diğer Üyelik'],
+  borc: ['Kredi Kartı', 'Kredi Taksiti'],
+  diger: ['Diğer'],
+  maas: ['Maaş'], ek: ['Prim', 'İkramiye', 'Ek İş', 'Satış'], kira_g: ['Kira Geliri'], iade: ['İade'], diger_g: ['Diğer Gelir'],
+};
+export const grupBul = (katId) => GRUPLAR.find((g) => g.alt.includes(katId)) || GRUPLAR[7];
