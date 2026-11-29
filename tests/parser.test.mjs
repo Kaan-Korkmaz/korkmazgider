@@ -9,7 +9,7 @@ const vakalar = [
   ['200 tl bira aldık', 200, 'gider', 'alkol', '2026-11-29'],
   ['320 TL sigara aldık', 320, 'gider', 'sigara'],
   ['Migros 1.250,50 TL', 1250.5, 'gider', 'market'],
-  ['2 bin 300 lira kira ödedik', 2300, 'gider', 'kira'],
+  ['2 bin 300 lira kira ödedik', 2300, 'gider', 'diger'],
   ['1,5 bin tl benzin', 1500, 'gider', 'ulasim'],
   ['dün 85 liraya kahve içtik', 85, 'gider', 'yemek', '2026-11-28'],
   ['maaş yattı 45000 tl', 45000, 'gelir', 'maas'],
@@ -18,7 +18,16 @@ const vakalar = [
   ['₺150 netflix', 150, 'gider', 'abonelik'],
   ['elektrik faturası 1340', 1340, 'gider', 'fatura'],
   ["500 TL'lik market alışverişi", 500, 'gider', 'market'],
-  ['bin beş yüz tl ayakkabı', 1500, 'gider', 'giyim'],
+  ['bin beş yüz tl ayakkabı', 1500, 'gider', 'diger'],
+  ['market 2000', 2000, 'gider', 'market'],
+  ['extra uzay 1000', 1000, 'gider', 'diger'],
+  ['oyun aldım gta oyunu 2000 tl', 2000, 'gider', 'oyun'],
+  ['kent kart 200', 200, 'gider', 'ulasim'],
+  ['dolmuş 40 tl', 40, 'gider', 'ulasim'],
+  ['youtube geliri 3500', 3500, 'gelir', 'youtube'],
+  ['aco mama 600', 600, 'gider', 'evcil'],
+  ['101 oynadık 300 tl', 300, 'gider', 'eglence'],
+  ['kuaför 500', 500, 'gider', 'saglik'],
   ['önceki gün 60 tl simit', 60, 'gider', 'yemek', '2026-11-27'],
 ];
 
@@ -29,11 +38,13 @@ for (const [s, tutar, tur, kat, tarih] of vakalar) {
     assert.equal(r.tur, tur, 'tür');
     assert.equal(r.kategori, kat, 'kategori');
     if (tarih) assert.equal(r.tarih, tarih, 'tarih');
-    assert.ok(!/\d/.test(r.not) || s.includes('paket'), `not temiz: "${r.not}"`);
+    assert.ok(!/\d/.test(r.not) || s.includes('paket') || s.includes('101'), `not temiz: "${r.not}"`);
   });
 }
 
 test('not metni', () => {
   assert.equal(c('200 tl bira aldık').not, 'Bira');
   assert.equal(c("500 TL'lik market alışverişi").not, 'Market alışverişi');
+  assert.equal(c('extra uzay 1000').not, 'Uzay');
+  assert.equal(c('oyun aldım gta oyunu 2000 tl').not, 'Gta');
 });

@@ -417,3 +417,25 @@ body.klavye-acik .yazar { bottom: var(--klavye); }
 
 /* Kayıt sırasında mikrofon nabız atar */
 body.kayitta .yazar-mik { animation: nabiz 1.1s ease-in-out infinite; }
+
+/* v2.0 — Üyelik logoları, kartlar, hızlı ödendi */
+.sub-logo { position: relative; display: grid; place-items: center; border-radius: 12px; background: var(--kart2); overflow: hidden; flex: none; }
+.sub-logo i { font-style: normal; font-weight: 800; color: var(--soluk); }
+.sub-logo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #fff; padding: 3px; }
+.sub-satir { padding: 0; gap: 0; }
+.sub-satir .sub-ac { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 12px 8px 12px 14px; text-align: left; }
+.sub-satir .sub-ode { flex: none; margin-right: 12px; padding: 8px 12px; border-radius: 12px; background: var(--ana-acik); color: var(--ana); font-weight: 800; font-size: 13px; }
+.sub-satir .sub-ode:active { transform: scale(.96); }
+.borc .izgara div.vurgu { background: var(--ana-acik); }
+.borc .izgara div.vurgu b { color: var(--ana); }
+.uye-liste { margin-top: 12px; background: var(--kart2); border-radius: 14px; padding: 8px 10px; }
+.uye-baslik { font-size: 12px; font-weight: 800; color: var(--soluk); margin-bottom: 4px; }
+.uye-baslik small { font-weight: 600; }
+.uye-mini { display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: 14px; }
+.uye-mini span:not(.sub-logo) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; }
+.uye-mini .sub-logo { border-radius: 7px; }
+.uye-mini b { font-variant-numeric: tabular-nums; }
+.hizli-tutar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.hizli-tutar button { padding: 10px; border-radius: 14px; background: var(--kart2); border: 1.5px solid var(--cizgi); font-size: 13px; color: var(--soluk); font-weight: 700; }
+.hizli-tutar button b { color: var(--yazi); font-size: 16px; }
+.kimle-cipler { margin-top: 2px; }

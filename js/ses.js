@@ -75,6 +75,7 @@ Sadece şu JSON'u döndür, başka hiçbir şey yazma:
 Kategori kimlikleri (sadece bunlardan biri): ${kategoriler}.
 Bilinen ürünler (uygunsa bu adları kullan): ${urunler}.
 Kurallar: "bin" = 1000 (ör. "iki bin üç yüz" = 2300). Tutar söylenmeyen kalemi ekleme. Maaş, prim, iade gibi para girişleri "gelir"dir.
+Hiçbir kategoriye uymayan ya da "extra" denen harcama "diger" (Extralar) olur; urun = söylenen şey (ör. "extra uzay 1000" -> urun "Uzay"). Oyun alımı "oyun" olur, urun = oyunun adı. Dışarıdan yemek/kafe "yemek" olur. YouTube geliri "youtube" (gelir) olur.
 Hiç harcama anlaşılmadıysa "kayitlar": [] döndür.`;
 }
 
