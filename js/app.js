@@ -10,7 +10,17 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, AKIS, grupBul, kategoriAyarUygula, kategoriAyarKopya } from './parser.js';
 
-const SURUM = '2.6.0';
+const SURUM = '2.7.0';
+
+// ---------- Tema (gece modu) ----------
+function temaAl() { try { return localStorage.getItem('kg-tema') || 'otomatik'; } catch { return 'otomatik'; } }
+function temaUygula(t) {
+  try { localStorage.setItem('kg-tema', t); } catch {}
+  if (t === 'otomatik') delete document.documentElement.dataset.tema; else document.documentElement.dataset.tema = t;
+  const koyu = t === 'koyu' || (t === 'otomatik' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', koyu ? '#0d0916' : '#1d1038');
+}
+temaUygula(temaAl());
 
 // ---------- Firebase ----------
 const fb = initializeApp(firebaseConfig);
@@ -80,6 +90,7 @@ function halka(dilimler, boy = 120, kalin = 16, ortaUst = '', ortaAlt = '') {
   </svg>`;
 }
 const IKON = {
+  notlar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>',
   ana: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/></svg>',
   rapor: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg>',
   uyelik: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg>',
@@ -445,20 +456,26 @@ function gunYazi(fark) { return fark < 0 ? `Ödemeyi ${-fark} Gün Geçti!` : fa
 function ciz(guncelleme = false) {
   if (!S.hane) return;
   if (S.sekme === 'sabit') S.sekme = 'kartlar';
+  if (S.sekme === 'uyelik') { S.sekme = 'kartlar'; S.cuzdan = 'uyelik'; }
   // Giriş alanına yazı yazılırken ana sayfayı yeniden çizip yazıyı kaybetme
   const inp = $('#hizli');
   const yazi = inp?.value, odak = document.activeElement === inp;
+  // Ekleme ekranındayken (tutar/seçim) arka plan güncellemesi yazılanı silmesin: ekrandan çıkınca zaten yeniden çizilir
+  if (guncelleme && S.sekme === 'ana' && S.ekle.adim !== 'grup' && $('#a-tutar')) return;
+  // Not / alışveriş yazarken gelen güncelleme yazıyı silmesin
+  const koru = ['not-yeni', 'al-yeni'].map((id) => { const el = document.getElementById(id); return el && [id, el.value, document.activeElement === el]; }).filter(Boolean);
   const kayma = window.scrollY;
-  const sayfalar = { ana: anaSayfa, kayitlar: kayitlarSayfa, rapor: raporSayfa, uyelik: uyelikSayfa, kartlar: kartlarSayfa, ayar: ayarSayfa, kategoriler: kategorilerSayfa };
+  const sayfalar = { ana: anaSayfa, kayitlar: kayitlarSayfa, rapor: raporSayfa, kartlar: cuzdanSayfa, notlar: notlarSayfa, ayar: ayarSayfa, kategoriler: kategorilerSayfa };
   app.innerHTML = `<div class="sayfa">${navigator.onLine ? '' : '<div class="cevrimdisi">Çevrimdışı — kayıtlar internet gelince gönderilecek</div>'}${sayfalar[S.sekme]()}</div>${menu()}`;
   baglaGenel();
   if (S.sekme === 'ana') { if (S.ekle.adim === 'grup') baglaAna(yazi, odak); baglaEkle(); }
   if (S.sekme === 'kayitlar') baglaKayitlar();
   if (S.sekme === 'kategoriler') baglaKategoriler();
   if (S.sekme === 'rapor') baglaRapor();
-  if (S.sekme === 'uyelik') baglaUyelik();
-  if (S.sekme === 'kartlar') baglaKartlar();
+  if (S.sekme === 'kartlar') baglaCuzdan();
+  if (S.sekme === 'notlar') baglaNotlar();
   if (S.sekme === 'ayar') baglaAyar();
+  for (const [id, v, od] of koru) { const el = document.getElementById(id); if (el && v) { el.value = v; if (od) el.focus(); } }
   if (guncelleme) window.scrollTo(0, kayma);
 }
 // Klavye: yazı çubuğu klavyenin hemen üstüne çıkar (iPhone'da visualViewport ile)
@@ -478,7 +495,7 @@ addEventListener('online', () => ciz(true));
 addEventListener('offline', () => ciz(true));
 
 function menu() {
-  const m = [['kayitlar', 'Kayıtlar'], ['rapor', 'Rapor'], ['ana', 'Ana Sayfa'], ['uyelik', 'Üyelikler'], ['kartlar', 'Kartlarım']];
+  const m = [['notlar', 'Notlar'], ['kayitlar', 'Kayıtlar'], ['ana', 'Ana Sayfa'], ['rapor', 'Rapor'], ['kartlar', 'Kartlarım']];
   return `<nav class="menu">${m.map(([id, ad]) => id === 'ana'
     ? `<button data-sekme="ana" class="menu-ev ${S.sekme === 'ana' ? 'aktif' : ''}" aria-label="Ana Sayfa"><span>${IKON.ev}</span>${ad}</button>`
     : `<button data-sekme="${id}" class="${S.sekme === id ? 'aktif' : ''}">${IKON[id]}${ad}</button>`).join('')}</nav>
@@ -743,8 +760,11 @@ function sesKayitlariEkle(r, inp) {
 function sonUrunler() {
   const gor = new Set(), r = [];
   const izinli = new Set(GRUPLAR.flatMap((g) => g.alt));
+  const sinir = Date.now() - 3600e3; // sadece son 1 saatte eklenenler
   for (const t of S.tx) {
     if (!t.urun || !izinli.has(t.kategori)) continue;
+    const z = t.zaman?.toMillis?.();
+    if (!z || z < sinir) continue;
     const k = t.kategori + '|' + t.urun;
     if (gor.has(k)) continue;
     gor.add(k); r.push(t);
@@ -1044,6 +1064,61 @@ function baglaEkle() {
     ciz(); window.scrollTo(0, 0);
     toast(`${ad} · ${para(tutar)} eklendi`, 'Düzenle', () => kayitSheet({ id: ref.id, ...veri }), 3500);
   };
+}
+
+// ----- Notlar: Notlarım + Alışveriş Listesi (ikiniz için ortak) -----
+function notlarSayfa() {
+  const liste = S.notSekme === 'liste';
+  const notlar = [...(S.hane.notlar || [])].sort((a, b) => (b.zaman || 0) - (a.zaman || 0));
+  const al = [...(S.hane.alisveris || [])].sort((a, b) => (a.alindi ? 1 : 0) - (b.alindi ? 1 : 0) || (b.zaman || 0) - (a.zaman || 0));
+  const tarihY = (z) => { const d = new Date(z); return `${d.getDate()} ${AYLAR[d.getMonth()].slice(0, 3)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  return `<div class="ust"><h1 style="flex:1">${liste ? 'Alışveriş Listesi' : 'Notlarım'}</h1>${ayarBtn()}</div>
+  <div class="sekmeler iki-sekme"><button data-nsekme="notlar" class="${liste ? '' : 'aktif'}">📝 Notlarım</button><button data-nsekme="liste" class="${liste ? 'aktif' : ''}">🛒 Alışveriş Listesi${al.filter((x) => !x.alindi).length ? ` <small>${al.filter((x) => !x.alindi).length}</small>` : ''}</button></div>
+  ${liste ? `
+  <div class="giris" style="margin-bottom:12px"><input id="al-yeni" placeholder="Ne alınacak? Örn: Süt" autocomplete="off" enterkeyhint="done"><button class="ekle" id="al-ekle">Ekle</button></div>
+  <div class="liste">${al.length ? al.map((x) => `<div class="al-satir ${x.alindi ? 'alindi' : ''}"><button class="al-tik" data-al="${x.id}"><span>${x.alindi ? '✓' : ''}</span>${esc(x.ad)}</button><button class="al-sil" data-alsil="${x.id}" aria-label="Sil">✕</button></div>`).join('') : '<div class="bos">Liste boş. Eklediğin her şey ikinizde de görünür.</div>'}</div>
+  ${al.some((x) => x.alindi) ? '<button class="btn tam" id="al-temizle" style="margin-top:12px">Alınanları Temizle</button>' : ''}`
+  : `
+  <div class="kart not-yaz"><textarea id="not-yeni" rows="3" placeholder="Not yaz… (ikinizde de görünür)"></textarea><button class="btn ana tam" id="not-ekle">Kaydet</button></div>
+  ${notlar.length ? notlar.map((n) => `<button class="kart not-kart" data-not="${n.id}"><p>${esc(n.metin)}</p><small>${esc(kisiAdi(n.ekleyen))} · ${tarihY(n.zaman)}</small></button>`).join('') : '<div class="liste"><div class="bos">Henüz not yok.</div></div>'}`}`;
+}
+function baglaNotlar() {
+  app.querySelectorAll('[data-nsekme]').forEach((b) => (b.onclick = () => { S.notSekme = b.dataset.nsekme; ciz(); window.scrollTo(0, 0); }));
+  const kaydet = (alan, dizi) => { S.hane[alan] = dizi; ciz(true); yaz(updateDoc(hRef(), { [alan]: dizi })); };
+  const yeniId = () => rastgeleKod(10);
+  if (S.notSekme === 'liste') {
+    const inp = $('#al-yeni');
+    const ekle = () => {
+      const v0 = inp.value.trim(); if (!v0) return;
+      const ad = v0.charAt(0).toLocaleUpperCase('tr-TR') + v0.slice(1);
+      inp.value = '';
+      kaydet('alisveris', [...(S.hane.alisveris || []), { id: yeniId(), ad, alindi: false, zaman: Date.now(), ekleyen: S.user.uid }]);
+      setTimeout(() => $('#al-yeni')?.focus(), 30);
+    };
+    $('#al-ekle').onclick = ekle;
+    inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); ekle(); } };
+    app.querySelectorAll('[data-al]').forEach((b) => (b.onclick = () => kaydet('alisveris', (S.hane.alisveris || []).map((x) => (x.id === b.dataset.al ? { ...x, alindi: !x.alindi } : x)))));
+    app.querySelectorAll('[data-alsil]').forEach((b) => (b.onclick = () => kaydet('alisveris', (S.hane.alisveris || []).filter((x) => x.id !== b.dataset.alsil))));
+    $('#al-temizle')?.addEventListener('click', () => kaydet('alisveris', (S.hane.alisveris || []).filter((x) => !x.alindi)));
+    return;
+  }
+  $('#not-ekle').onclick = () => {
+    const metin = $('#not-yeni').value.trim(); if (!metin) { $('#not-yeni').focus(); return; }
+    $('#not-yeni').value = '';
+    kaydet('notlar', [...(S.hane.notlar || []), { id: yeniId(), metin, zaman: Date.now(), ekleyen: S.user.uid }]);
+    toast('Not kaydedildi');
+  };
+  app.querySelectorAll('[data-not]').forEach((b) => (b.onclick = () => {
+    const n = (S.hane.notlar || []).find((x) => x.id === b.dataset.not); if (!n) return;
+    sheetAc(`<h3>Notu Düzenle</h3><textarea id="not-duz" rows="6" class="not-alan">${esc(n.metin)}</textarea>
+      <button class="btn ana tam" id="nd-kaydet" style="margin-top:12px">Kaydet</button><button class="btn tehlike tam" id="sil" style="margin-top:8px">Notu Sil</button>`, (sh) => {
+      $('#nd-kaydet', sh).onclick = () => {
+        const metin = $('#not-duz', sh).value.trim(); if (!metin) return;
+        kaydet('notlar', (S.hane.notlar || []).map((x) => (x.id === n.id ? { ...x, metin, duzenleyen: S.user.uid } : x))); sheetKapat();
+      };
+      $('#sil', sh).onclick = () => { if (confirmSil(sh)) { kaydet('notlar', (S.hane.notlar || []).filter((x) => x.id !== n.id)); sheetKapat(); toast('Not silindi'); } };
+    });
+  }));
 }
 
 // ----- Kayıt ekle/düzenle -----
@@ -1380,10 +1455,20 @@ function uyelikSayfa() {
     </div>`;
   };
   return `
-  <div class="ust"><div style="flex:1"><h1>Üyelikler</h1><div class="alt">Aylık ${para(top)} · Yıllık ${para(top * 12)}</div></div>${ayarBtn()}</div>
+  <div class="alt-ozet">Aylık ${para(top)} · Yıllık ${para(top * 12)}</div>
   <div class="liste">${S.subs.length ? S.subs.map(satir).join('') : '<div class="bos">Netflix, Spotify, spor salonu…</div>'}</div>
   <button class="btn ana tam" id="sub-ekle" style="margin-top:14px">+ Üyelik Ekle</button>
   <p class="ipucu" style="text-align:center;margin-top:10px">Düzenlemek ya da silmek için üyeliğe dokun</p>`;
+}
+function cuzdanSayfa() {
+  const u = S.cuzdan === 'uyelik';
+  return `<div class="ust"><h1 style="flex:1">${u ? 'Üyeliklerim' : 'Kartlarım'}</h1>${ayarBtn()}</div>
+  <div class="sekmeler iki-sekme"><button data-cuzdan="kartlar" class="${u ? '' : 'aktif'}">💳 Kartlarım</button><button data-cuzdan="uyelik" class="${u ? 'aktif' : ''}">🔁 Üyeliklerim</button></div>
+  ${u ? uyelikSayfa() : kartlarSayfa()}`;
+}
+function baglaCuzdan() {
+  app.querySelectorAll('[data-cuzdan]').forEach((b) => (b.onclick = () => { S.cuzdan = b.dataset.cuzdan; ciz(); window.scrollTo(0, 0); }));
+  if (S.cuzdan === 'uyelik') baglaUyelik(); else baglaKartlar();
 }
 function baglaUyelik() {
   $('#sub-ekle').onclick = () => subSheet(null);
@@ -1418,7 +1503,6 @@ function kartlarSayfa() {
   };
   const uyari = yaklasanlar(7);
   return `
-  <div class="ust"><div style="flex:1"><h1>Kartlarım</h1><div class="alt">Detay için karta dokun</div></div>${ayarBtn()}</div>
   ${uyari.length ? `<div class="kart uyari-kart">${uyari.slice(0, 5).map((y) => `<button class="uyari-satir" ${y.tip === 'borc' ? `data-kart="${y.o.id}"` : `data-uyari-sub="${y.o.id}"`}>
       <span>${y.fark < 0 ? '🔴' : y.fark <= 2 ? '🟠' : '🟡'}</span><b>${esc(y.tip === 'borc' ? kartKisa(y.o) : y.o.ad)}</b><small>${gunYazi(y.fark)}</small><em>${para(y.tip === 'borc' ? aylikOdeme(y.o) : y.o.tutar)}</em></button>`).join('')}${uyari.length > 5 ? `<div class="ipucu" style="text-align:center;margin:6px 0">+${uyari.length - 5} ödeme daha</div>` : ''}</div>` : ''}
   ${borclu.length ? `<div class="ozet ozet-kartlar">
@@ -1778,6 +1862,11 @@ function ayarSayfa() {
     <label class="alan" style="margin:0"><span>Adım (Uygulamada Görünen)</span>
       <div style="display:flex;gap:8px"><input id="ad" value="${esc(kisiAdi(S.user.uid))}" style="flex:1"><button class="btn" id="ad-kaydet">Kaydet</button></div></label>
   </div>
+  <div class="kart">
+    <b>🌙 Görünüm</b>
+    <div class="sekmeler" style="margin:10px 0 0">${[['otomatik', 'Otomatik'], ['acik', '☀️ Açık'], ['koyu', '🌙 Gece']].map(([id, ad]) => `<button data-tema="${id}" class="${temaAl() === id ? 'aktif' : ''}">${ad}</button>`).join('')}</div>
+    <p style="font-size:13px;color:var(--soluk);margin:8px 0 0">Otomatik: telefonun ayarına göre. Bu telefonda geçerli.</p>
+  </div>
   <button class="kart satir-kart" data-sekme="kategoriler"><span style="font-size:22px">🗂️</span><span style="flex:1;text-align:left"><b>Kategorileri Düzenle</b><br><small style="color:var(--soluk)">Ana kategori, kategori ve ürünleri ekle, sil, değiştir</small></span><i style="font-style:normal;color:var(--soluk);font-size:22px">›</i></button>
   <div class="kart">
     <b>🎤 Sesli Giriş</b> ${S.hane.geminiAnahtar ? '<span class="rozet tamam">Açık ✓</span>' : '<span class="rozet uyari">Kurulmadı</span>'}
@@ -1803,6 +1892,7 @@ function indir(ad, icerik, tip) {
   a.download = ad; document.body.appendChild(a); a.click(); a.remove();
 }
 function baglaAyar() {
+  app.querySelectorAll('[data-tema]').forEach((b) => (b.onclick = () => { temaUygula(b.dataset.tema); ciz(true); }));
   $('#guncelle').onclick = () => guncelle(true);
   const link = `${location.origin}${location.pathname}?katil=${S.hid}`;
   $('#paylas')?.addEventListener('click', async () => {
