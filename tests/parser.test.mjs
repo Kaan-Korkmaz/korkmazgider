@@ -13,7 +13,7 @@ const vakalar = [
   ['1,5 bin tl benzin', 1500, 'gider', 'ulasim'],
   ['dün 85 liraya kahve içtik', 85, 'gider', 'yemek', '2026-11-28'],
   ['maaş yattı 45000 tl', 45000, 'gelir', 'maas'],
-  ['iki yüz elli lira eczane', 250, 'gider', 'saglik'],
+  ['iki yüz elli lira eczane', 250, 'gider', 'diger'],
   ['3 paket sigara 285 tl', 285, 'gider', 'sigara'],
   ['₺150 netflix', 150, 'gider', 'abonelik'],
   ['elektrik faturası 1340', 1340, 'gider', 'fatura'],
@@ -27,7 +27,8 @@ const vakalar = [
   ['youtube geliri 3500', 3500, 'gelir', 'youtube'],
   ['aco mama 600', 600, 'gider', 'evcil'],
   ['101 oynadık 300 tl', 300, 'gider', 'eglence'],
-  ['kuaför 500', 500, 'gider', 'saglik'],
+  ['kuaför 500', 500, 'gider', 'diger'],
+  ['gülo telefon 450', 450, 'gider', 'fatura'],
   ['önceki gün 60 tl simit', 60, 'gider', 'yemek', '2026-11-27'],
 ];
 

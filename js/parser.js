@@ -5,15 +5,15 @@ export const GIDER_KATEGORI = [
   { id: 'alkol', ad: 'Alkol', ikon: '🍺', k: ['bira', 'rakı', 'şarap', 'viski', 'votka', 'alkol', 'efes', 'tuborg', 'cin', 'likör', 'içki'] },
   { id: 'sigara', ad: 'Sigara', ikon: '🚬', k: ['sigara', 'tütün', 'puro', 'tekel', 'marlboro', 'parliament', 'kent', 'camel', 'winston', 'iqos', 'elektronik sigara', 'çakmak'] },
   { id: 'yemek', ad: 'Dışarıdan Yemek', ikon: '🍽️', k: ['restoran', 'lokanta', 'yemek', 'yemek yedik', 'dışarıda', 'dışarıdan', 'yemeksepeti', 'getir yemek', 'trendyol yemek', 'pizza', 'burger', 'döner', 'kebap', 'lahmacun', 'pide', 'kahve', 'starbucks', 'kafe', 'cafe', 'çay', 'tatlı', 'simit', 'tost', 'dürüm', 'paket servis', 'kahvaltı', 'çiğ köfte', 'köfte'] },
-  { id: 'fatura', ad: 'Faturalar', ikon: '💡', k: ['fatura', 'elektrik', 'doğalgaz', 'doğal gaz', 'su faturası', 'internet', 'telefon faturası', 'aidat', 'turkcell', 'vodafone', 'türk telekom', 'superonline'] },
+  { id: 'fatura', ad: 'Faturalar', ikon: '💡', k: ['fatura', 'elektrik', 'doğalgaz', 'doğal gaz', 'su faturası', 'internet', 'telefon faturası', 'gülo telefon', 'kaan telefon', 'aidat', 'turkcell', 'vodafone', 'türk telekom', 'superonline'] },
   { id: 'ulasim', ad: 'Ulaşım', ikon: '🚌', k: ['kentkart', 'kent kart', 'istanbulkart', 'dolmuş', 'taksi', 'uber', 'bitaksi', 'otobüs', 'metro', 'tramvay', 'minibüs', 'benzin', 'mazot', 'yakıt', 'otopark', 'ulaşım'] },
-  { id: 'saglik', ad: 'Sağlık', ikon: '💊', k: ['eczane', 'ilaç', 'doktor', 'hastane', 'muayene', 'diş', 'vitamin', 'tahlil', 'kuaför', 'berber', 'traş', 'tıraş', 'sağlık'] },
-  { id: 'eglence', ad: 'Gezme & Sosyal', ikon: '🥂', k: ['sinema', 'konser', 'tiyatro', '101', 'okey', 'arkadaşlarla', 'dışarı çıktık', 'maç', 'bar', 'gezi', 'gezme', 'tatil', 'otel', 'eğlence', 'bowling'] },
+    { id: 'eglence', ad: 'Gezme & Sosyal', ikon: '🥂', k: ['sinema', 'konser', 'tiyatro', '101', 'okey', 'arkadaşlarla', 'dışarı çıktık', 'maç', 'bar', 'gezi', 'gezme', 'tatil', 'otel', 'eğlence', 'bowling'] },
   { id: 'oyun', ad: 'Oyun', ikon: '🎮', k: ['oyun', 'oyunu', 'steam', 'playstation', 'ps5', 'ps4', 'ps plus', 'psn', 'epic games', 'xbox'] },
   { id: 'evcil', ad: 'ACO', ikon: '🐾', k: ['aco', 'mama', 'veteriner', 'kedi', 'köpek', 'kum'] },
   { id: 'abonelik', ad: 'Üyelik/Abonelik', ikon: '🔁', k: ['netflix', 'spotify', 'youtube premium', 'disney', 'exxen', 'blutv', 'amazon prime', 'icloud', 'abonelik', 'üyelik', 'spor salonu'] },
   { id: 'borc', ad: 'Borç/Kart Ödemesi', ikon: '🏦', k: ['kart ödemesi', 'kredi kartı', 'kredi ödemesi', 'taksit', 'borç ödedik', 'borç ödedim', 'ekstre'] },
   // Eski kayıtlar için (ana sayfada görünmez; yeni yazılanlar Extralar'a gider)
+  { id: 'saglik', ad: 'Sağlık', ikon: '💊', k: [] },
   { id: 'kira', ad: 'Kira', ikon: '🏠', k: [] },
   { id: 'ev', ad: 'Ev & Eşya', ikon: '🛋️', k: [] },
   { id: 'bakim', ad: 'Kişisel Bakım', ikon: '💇', k: [] },
@@ -21,7 +21,7 @@ export const GIDER_KATEGORI = [
   { id: 'teknoloji', ad: 'Teknoloji', ikon: '📱', k: [] },
   { id: 'hediye', ad: 'Hediye', ikon: '🎁', k: [] },
   // Extralar (eski "Diğer"): yazıda tanınmayan her şey buraya düşer
-  { id: 'diger', ad: 'Extralar', ikon: '✨', k: ['extra', 'ekstra'] },
+  { id: 'diger', ad: 'Extralar', ikon: '✨', k: ['extra', 'ekstra', 'eczane', 'ilaç', 'doktor', 'hastane', 'muayene', 'kuaför', 'berber'] },
 ];
 
 export const GELIR_KATEGORI = [
@@ -190,7 +190,6 @@ export const GRUPLAR = [
   { id: 'yemek', ad: 'Dışarıdan Yemek', ikon: '🍽️', alt: ['yemek'] },
   { id: 'fatura', ad: 'Faturalar', ikon: '💡', alt: ['fatura'] },
   { id: 'ulasim', ad: 'Ulaşım', ikon: '🚌', alt: ['ulasim'] },
-  { id: 'saglik', ad: 'Sağlık', ikon: '💊', alt: ['saglik'] },
   { id: 'eglence', ad: 'Gezme & Sosyal', ikon: '🥂', alt: ['eglence'] },
   { id: 'oyun', ad: 'Oyun', ikon: '🎮', alt: ['oyun'] },
   { id: 'aco', ad: 'ACO', ikon: '🐾', alt: ['evcil'] },
@@ -198,18 +197,31 @@ export const GRUPLAR = [
   { id: 'gelir', ad: 'Gelir', ikon: '💰', alt: ['maas', 'ek', 'youtube', 'diger_g'], gelir: true },
 ];
 export const URUNLER = {
-  market: ['Ekmek', 'Süt', 'Yumurta', 'Peynir', 'Et & Tavuk', 'Meyve & Sebze', 'Su', 'İçecek', 'Atıştırmalık', 'Kahvaltılık', 'Temizlik', 'Kişisel Bakım'],
-  alkol: ['Bira', 'Şarap', 'Rakı', 'Viski', 'Votka', 'Cin', 'Likör'],
-  sigara: ['Sigara', 'Tütün', 'Puro', 'Elektronik Sigara', 'Çakmak'],
+  market: ['Migros', 'BİM', 'A101', 'Şok', 'Carrefour'],
+  alkol: ['Bira', 'Diğer'],
+  sigara: ['Tekel', 'Tütün'],
   yemek: [],
-  fatura: ['Elektrik', 'Doğalgaz', 'Su', 'İnternet', 'Telefon'],
+  fatura: ['Elektrik', 'Doğalgaz', 'Su', 'İnternet', 'Gülo Telefon', 'Kaan Telefon'],
   ulasim: ['Kent Kart', 'Dolmuş', 'Taksi'],
-  saglik: ['Hastane', 'İlaç', 'Kuaför'],
   eglence: ['Sinema', '101', 'Arkadaşlarla Dışarı', 'Tatil', 'Konser'],
   oyun: ['Steam', 'PS'],
   evcil: ['Mama', 'Kum', 'Atıştırmalık', 'Oyuncak', 'Veteriner'],
   abonelik: [], borc: [], diger: [],
   maas: [], ek: [], youtube: [], diger_g: [],
+};
+// Ekle akışı: önce seçenek (ya da yazı), sonra tutar. kim: önce kişi sorulur. baska: "Başka" ile yazılabilir.
+export const AKIS = {
+  market: { soru: 'Hangi market?', baska: true },
+  alkol: { soru: 'Ne aldınız?' },
+  sigara: { soru: 'Ne aldınız?' },
+  yemek: { soru: 'Nereden yediniz?', yazi: 'Örn: Burger King' },
+  fatura: { soru: 'Hangi fatura?' },
+  ulasim: { soru: 'Nasıl gittiniz?' },
+  eglence: { kim: true, soru: 'Ne yaptınız?', baska: true },
+  oyun: { soru: 'Nereden?', baska: true, not: 'Oyun adı (isteğe bağlı)' },
+  evcil: { soru: 'ACO için ne aldınız?', baska: true },
+  diger: { soru: 'Ne aldınız?', yazi: 'Örn: Uzay lambası' },
+  maas: { soru: 'Kimin maaşı?', kisiler: true },
 };
 export const grupBul = (katId) => GRUPLAR.find((g) => g.alt.includes(katId)) || GRUPLAR.find((g) => g.id === 'diger') || GRUPLAR[GRUPLAR.length - 1];
 
