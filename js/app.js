@@ -10,7 +10,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, AKIS, grupBul, kategoriAyarUygula, kategoriAyarKopya } from './parser.js';
 
-const SURUM = '2.9.0';
+const SURUM = '2.9.1';
 
 // ---------- Tema (gece modu) ----------
 function temaAl() { try { return localStorage.getItem('kg-tema') || 'otomatik'; } catch { return 'otomatik'; } }
@@ -1650,23 +1650,25 @@ function kartlarSayfa() {
     </button>`;
   };
   const uyari = yaklasanlar(7);
-  return `
-  ${uyari.length ? `<div class="kart uyari-kart">${uyari.slice(0, 5).map((y) => `<button class="uyari-satir" ${y.tip === 'borc' ? `data-kart="${y.o.id}"` : `data-uyari-sub="${y.o.id}"`}>
-      <span>${y.fark < 0 ? '🔴' : y.fark <= 2 ? '🟠' : '🟡'}</span><b>${esc(y.tip === 'borc' ? kartKisa(y.o) : y.o.ad)}</b><small>${gunYazi(y.fark)}</small><em>${para(y.tip === 'borc' ? aylikOdeme(y.o) : y.o.tutar)}</em></button>`).join('')}${uyari.length > 5 ? `<div class="ipucu" style="text-align:center;margin:6px 0">+${uyari.length - 5} ödeme daha</div>` : ''}</div>` : ''}
-  <div class="kart param-kart">
-    <button class="param-satir" id="nakit-duz"><span>💵 Nakit</span><b>${para(S.hane.nakit || 0)}</b><small>düzenle</small></button>
-    ${bankalar.map((d) => `<button class="param-satir" data-bakiye="${d.id}"><span>${kartMini(d, 'kucuk')} ${esc(kartKisa(d))}</span><b>${para(d.bakiye || 0)}</b><small>düzenle</small></button>`).join('')}
-    ${artiEk.map((d) => `<div class="param-satir"><span>${kartMini(d, 'kucuk')} ${esc(kartKisa(d))}</span><b>${para(-d.kalan)}</b><small>hesapta</small></div>`).join('')}
-    <div class="param-top"><span>Elimdeki para</span><b>${para(param)}</b></div>
-  </div>
-  <div class="arac-satir"><button class="btn" data-sekme="kapanis">✅ Ay Sonu Kontrol</button><button class="btn" id="plan-ac">📉 Borç Planı</button></div>
+  // Sıra: 1 Toplam borç / Bu ay en az · 2 Ay sonu + Borç planı · 3 Nakit · 4 Hatırlatmalar · 5 Kartlar
+  return `<div class="kartlar-akis">
   ${borclu.length ? `<div class="ozet ozet-kartlar">
     <div class="kutu"><div class="etiket">Toplam Borç</div><div class="deger gider-y">${para(borcTop)}</div></div>
     <div class="kutu"><div class="etiket">Bu Ay En Az</div><div class="deger">${para(odemeTop)}</div>${faizTop ? `<div class="not">Aylık faiz yükü ~${para(faizTop)}</div>` : ''}</div>
   </div>` : ''}
-  ${gruplar.map(([ad, l]) => `<h2>${esc(ad)} <small>${para(l.filter((d) => d.tur !== 'banka').reduce((a, d) => a + (d.kalan || 0), 0))} borç</small></h2>
-    <div class="kart-izgara">${l.sort((a, b) => (a.tur === 'kart' ? 0 : 1) - (b.tur === 'kart' ? 0 : 1)).map(onizleme).join('')}</div>`).join('') || '<div class="liste"><div class="bos">Kredi kartı, ek hesap ya da banka kartı ekle.</div></div>'}
-  <button class="btn ana tam" id="borc-ekle" style="margin-top:16px">+ Kart / Borç Ekle</button>`;
+  <div class="arac-satir"><button class="btn" data-sekme="kapanis">✅ Ay Sonu Kontrol</button><button class="btn" id="plan-ac">📉 Borç Planı</button></div>
+  <div class="kart param-kart">
+    <button class="param-satir" id="nakit-duz"><span>💵 Nakit</span><b>${para(S.hane.nakit || 0)}</b><small>düzenle</small></button>
+    ${bankalar.map((d) => `<button class="param-satir" data-bakiye="${d.id}"><span>${kartMini(d, 'kucuk')} ${esc(kartKisa(d))}</span><b>${para(d.bakiye || 0)}</b><small>düzenle</small></button>`).join('')}
+    ${artiEk.map((d) => `<div class="param-satir"><span>${kartMini(d, 'kucuk')} ${esc(kartKisa(d))}</span><b>${para(-d.kalan)}</b><small>hesapta</small></div>`).join('')}
+    ${bankalar.length || artiEk.length ? `<div class="param-top"><span>Elimdeki para</span><b>${para(param)}</b></div>` : ''}
+  </div>
+  ${uyari.length ? `<div class="kart uyari-kart"><div class="uyari-baslik">⏰ Hatırlatmalar</div>${uyari.slice(0, 5).map((y) => `<button class="uyari-satir" ${y.tip === 'borc' ? `data-kart="${y.o.id}"` : `data-uyari-sub="${y.o.id}"`}>
+      <span>${y.fark < 0 ? '🔴' : y.fark <= 2 ? '🟠' : '🟡'}</span><b>${esc(y.tip === 'borc' ? kartKisa(y.o) : y.o.ad)}</b><small>${gunYazi(y.fark)}</small><em>${para(y.tip === 'borc' ? aylikOdeme(y.o) : y.o.tutar)}</em></button>`).join('')}${uyari.length > 5 ? `<div class="ipucu" style="text-align:center;margin:6px 0">+${uyari.length - 5} ödeme daha</div>` : ''}</div>` : ''}
+  ${gruplar.map(([ad, l]) => `<section class="kart-grup"><h2>${esc(ad)} <small>${para(l.filter((d) => d.tur !== 'banka').reduce((a, d) => a + Math.max(0, d.kalan || 0), 0))} borç</small></h2>
+    <div class="kart-izgara">${l.sort((a, b) => (a.tur === 'kart' ? 0 : 1) - (b.tur === 'kart' ? 0 : 1)).map(onizleme).join('')}</div></section>`).join('') || '<div class="liste"><div class="bos">Kredi kartı, ek hesap ya da banka kartı ekle.</div></div>'}
+  <button class="btn ana tam" id="borc-ekle">+ Kart / Borç Ekle</button>
+  </div>`;
 }
 function baglaKartlar() {
   $('#borc-ekle').onclick = () => borcSheet(null);
