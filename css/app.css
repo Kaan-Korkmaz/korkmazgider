@@ -337,3 +337,29 @@ body.kayitta .menu button.menu-mik span { transform: scale(1.18); background: li
 .kaydir .satir { position: relative; z-index: 1; background: var(--kart); }
 .kaydir .satir + .satir { border-top: 0; }
 .sil-arka { position: absolute; inset: 0; z-index: 0; background: #e5484d; color: #fff; font-weight: 800; font-size: 15px; text-align: left; padding-left: 20px; opacity: 0; }
+
+/* Menü ortası: ana sayfa (ev) */
+.menu button.menu-ev span { width: 54px; height: 54px; margin-top: -22px; border-radius: 18px; display: grid; place-items: center; color: #fff;
+  background: linear-gradient(160deg, var(--ana), var(--ana-koyu)); box-shadow: 0 6px 18px rgba(122,69,230,.45); border: 3px solid var(--bg); }
+.menu button.menu-ev span svg { width: 26px; height: 26px; }
+.menu button.menu-ev.aktif svg { filter: none; }
+.menu button { font-size: 10.5px; }
+/* Sağ altta sabit mikrofon (Borç & Üyelik'in üstünde) */
+.yuzen-mik { position: fixed; right: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 25; width: 62px; height: 62px; border-radius: 50%;
+  display: grid; place-items: center; color: #fff; background: linear-gradient(160deg, var(--ana), var(--ana-koyu));
+  box-shadow: 0 10px 26px rgba(122,69,230,.55); border: 3px solid var(--bg);
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: none; transition: transform .15s, background .15s; }
+.yuzen-mik svg { width: 28px; height: 28px; }
+body.kayitta .yuzen-mik { transform: scale(1.2); background: linear-gradient(160deg, #ff5d6c, #d8243a); box-shadow: 0 0 0 12px rgba(229,72,77,.18), 0 10px 26px rgba(229,72,77,.5); }
+.sayfa { padding-bottom: calc(170px + env(safe-area-inset-bottom)); }
+.dinle-katman { bottom: calc(160px + env(safe-area-inset-bottom)); }
+/* Kayıtlar: iki yönlü kaydırma */
+.sil-arka { left: auto; right: 0; width: 100%; text-align: right; padding: 0 22px 0 0; background: #e5484d; }
+.duz-arka { position: absolute; inset: 0; z-index: 0; background: var(--ana); color: #fff; font-weight: 800; font-size: 15px; text-align: left; padding-left: 20px; opacity: 0; }
+/* İçerik seçimi (çoklu) */
+.icerik-cipler { display: flex; flex-wrap: wrap; gap: 8px; }
+.icerik-cipler button { padding: 10px 14px; border-radius: 14px; background: var(--kart); border: 1.5px solid var(--cizgi); font-weight: 700; font-size: 14.5px; }
+.icerik-cipler button.secili { background: var(--r); border-color: var(--r); color: #fff; }
+.icerik-cipler button.secili::before { content: '✓ '; }
+.icerik-cipler button.diger { border-style: dashed; color: var(--ana); }
+h2 small { font-size: 12px; }
