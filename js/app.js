@@ -10,7 +10,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, AKIS, grupBul, kategoriAyarUygula, kategoriAyarKopya } from './parser.js';
 
-const SURUM = '2.8.4';
+const SURUM = '2.9.0';
 
 // ---------- Tema (gece modu) ----------
 function temaAl() { try { return localStorage.getItem('kg-tema') || 'otomatik'; } catch { return 'otomatik'; } }
@@ -1107,7 +1107,8 @@ function notlarSayfa() {
   return `<div class="ust"><h1 style="flex:1">${liste ? 'Alışveriş Listesi' : 'Notlarım'}</h1>${ayarBtn()}</div>
   <div class="sekmeler iki-sekme"><button data-nsekme="notlar" class="${liste ? '' : 'aktif'}">📝 Notlarım</button><button data-nsekme="liste" class="${liste ? 'aktif' : ''}">🛒 Alışveriş Listesi${al.filter((x) => !x.alindi).length ? ` <small>${al.filter((x) => !x.alindi).length}</small>` : ''}</button></div>
   ${liste ? `
-  <div class="giris" style="margin-bottom:12px"><input id="al-yeni" placeholder="Ne alınacak? Örn: Süt" autocomplete="off" enterkeyhint="done"><button class="ekle" id="al-ekle">Ekle</button></div>
+  <div class="giris" style="margin-bottom:8px"><input id="al-yeni" placeholder="Ne alınacak? Örn: Süt" autocomplete="off" enterkeyhint="done"><button class="ekle" id="al-ekle">Ekle</button></div>
+  <label class="btn tam foto-btn">📷 Fotoğraftan Ekle <small>liste, not, ekran görüntüsü</small><input type="file" id="al-foto" accept="image/*" hidden></label>
   <div class="liste">${al.length ? al.map((x) => `<div class="al-satir ${x.alindi ? 'alindi' : ''}"><button class="al-tik" data-al="${x.id}"><span>${x.alindi ? '✓' : ''}</span>${esc(x.ad)}</button><button class="al-sil" data-alsil="${x.id}" aria-label="Sil">✕</button></div>`).join('') : '<div class="bos">Liste boş. Eklediğin her şey ikinizde de görünür.</div>'}</div>
   ${al.some((x) => x.alindi) ? '<button class="btn tam" id="al-temizle" style="margin-top:12px">Alınanları Temizle</button>' : ''}`
   : `
@@ -1132,6 +1133,30 @@ function baglaNotlar() {
     app.querySelectorAll('[data-al]').forEach((b) => (b.onclick = () => kaydet('alisveris', (S.hane.alisveris || []).map((x) => (x.id === b.dataset.al ? { ...x, alindi: !x.alindi } : x)))));
     app.querySelectorAll('[data-alsil]').forEach((b) => (b.onclick = () => kaydet('alisveris', (S.hane.alisveris || []).filter((x) => x.id !== b.dataset.alsil))));
     $('#al-temizle')?.addEventListener('click', () => kaydet('alisveris', (S.hane.alisveris || []).filter((x) => !x.alindi)));
+    $('#al-foto').onchange = async (e) => {
+      const dosya = e.target.files?.[0]; e.target.value = '';
+      if (!dosya) return;
+      if (!S.hane.geminiAnahtar) { toast('Bunun için Ayarlar → Sesli Giriş anahtarı gerekli', 'Ayarlar', () => { S.sekme = 'ayar'; ciz(); }, 5000); return; }
+      sesYukle();
+      dinleGoster('Fotoğraf okunuyor', 'anla');
+      try {
+        const gorsel = await gorselKucult(dosya);
+        for (let i = 0; !SES && i < 30; i++) await new Promise((r2) => setTimeout(r2, 200));
+        if (!SES) throw new Error('modül yüklenemedi');
+        const urunler = await SES.gorseldenListe({ anahtar: S.hane.geminiAnahtar, gorsel });
+        dinleGoster('');
+        if (!urunler.length) { toast('Fotoğrafta ürün bulamadım, daha net çekip tekrar dene', null, null, 4000); return; }
+        listeOnay(urunler, (secilen) => {
+          const var_ = new Set((S.hane.alisveris || []).filter((x) => !x.alindi).map((x) => x.ad.toLocaleLowerCase('tr-TR')));
+          const yeni = secilen.filter((u) => !var_.has(u.toLocaleLowerCase('tr-TR'))).map((ad, i) => ({ id: yeniId(), ad, alindi: false, zaman: Date.now() + i, ekleyen: S.user.uid }));
+          kaydet('alisveris', [...(S.hane.alisveris || []), ...yeni]);
+          toast(`${yeni.length} ürün listeye eklendi${secilen.length > yeni.length ? ` (${secilen.length - yeni.length} tanesi zaten vardı)` : ''}`);
+        });
+      } catch (er) {
+        dinleGoster(''); console.error(er);
+        toast(er.code === 429 ? 'Günlük ücretsiz hak doldu, yarın tekrar dene' : er.code >= 400 && er.code < 404 ? 'Anahtar geçersiz. Ayarlar → Sesli Giriş' : 'Fotoğraf okunamadı: ' + (er.message || 'bağlantı hatası'), null, null, 5000);
+      }
+    };
     return;
   }
   $('#not-ekle').onclick = () => {
@@ -1203,6 +1228,35 @@ function baglaKapanis() {
       toast(`${kartKisa(d)}: borç ${para(-fark)} azaltıldı (kaydedilmemiş bir ödeme olabilir)`, null, null, 4500);
     }
   }));
+}
+
+// Fotoğrafı küçült (en uzun kenar 1600 px, JPEG) → base64
+function gorselKucult(dosya) {
+  return new Promise((coz, red) => {
+    const url = URL.createObjectURL(dosya), img = new Image();
+    img.onload = () => {
+      const o = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * o); c.height = Math.round(img.height * o);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      coz(c.toDataURL('image/jpeg', 0.85).split(',')[1]);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); red(new Error('Görsel açılamadı')); };
+    img.src = url;
+  });
+}
+// Fotoğraftan okunan ürünleri eklemeden önce göster: istemediğinin işaretini kaldır
+function listeOnay(urunler, ekle) {
+  sheetAc(`<h3>📷 Fotoğrafta bulduklarım</h3><p class="ipucu" style="margin:-6px 0 10px">İstemediğine dokunup işaretini kaldır.</p>
+    <div class="liste">${urunler.map((u, i) => `<div class="al-satir"><button class="al-tik" data-lo="${i}"><span class="lo-tik">✓</span>${esc(u)}</button></div>`).join('')}</div>
+    <button class="btn ana tam" id="lo-ekle" style="margin-top:12px">Listeye Ekle (${urunler.length})</button>`, (sh) => {
+    const sec = new Set(urunler.map((_, i) => i));
+    sh.querySelectorAll('[data-lo]').forEach((b) => (b.onclick = () => {
+      const i = +b.dataset.lo; sec.has(i) ? sec.delete(i) : sec.add(i);
+      b.querySelector('span').textContent = sec.has(i) ? '✓' : ''; b.querySelector('span').classList.toggle('lo-tik', sec.has(i));
+      $('#lo-ekle', sh).textContent = `Listeye Ekle (${sec.size})`;
+    }));
+    $('#lo-ekle', sh).onclick = () => { const l = urunler.filter((_, i) => sec.has(i)); sheetKapat(); if (l.length) ekle(l); };
+  });
 }
 
 // ----- Kayıt ekle/düzenle -----

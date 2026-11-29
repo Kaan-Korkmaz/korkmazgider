@@ -630,3 +630,6 @@ body.kayitta .yazar-mik { animation: nabiz 1.1s ease-in-out infinite; }
 .pl-cipler button small { font-size: 10.5px; color: var(--soluk); font-weight: 700; }
 .pl-cipler button.secili { background: var(--ana); border-color: var(--ana); color: #fff; }
 .pl-cipler button.secili small { color: #fff; opacity: .85; }
+.foto-btn { display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 12px; cursor: pointer; }
+.foto-btn small { color: var(--soluk); font-weight: 600; font-size: 12px; }
+.al-tik span.lo-tik { background: var(--ana); border-color: var(--ana); }

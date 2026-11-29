@@ -63,7 +63,9 @@ function base64(u8) {
 }
 
 // ---------- Gemini ile anlama ----------
-const MODELLER = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+// Hızlı model önce; yanıt vermezse 25 sn sonra diğerine geçilir (takılıp kalmasın)
+const MODELLER = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
+const SURE = 25000;
 const UC = 'https://generativelanguage.googleapis.com/v1beta/models/';
 
 function talimat(kategoriler, urunler, bugun) {
@@ -88,7 +90,7 @@ export async function sesiAnla({ anahtar, ses, metin, kategoriler, urunler, bugu
   let son;
   for (const ad of MODELLER) {
     try {
-      const r = await fetch(`${UC}${ad}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': anahtar }, body: govde });
+      const r = await fetch(`${UC}${ad}:generateContent`, { method: 'POST', signal: AbortSignal.timeout(SURE), headers: { 'Content-Type': 'application/json', 'x-goog-api-key': anahtar }, body: govde });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) {
         const e = new Error(j?.error?.message || `HTTP ${r.status}`); e.code = r.status;
@@ -98,6 +100,36 @@ export async function sesiAnla({ anahtar, ses, metin, kategoriler, urunler, bugu
       const t = (j.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('').replace(/^```(json)?|```$/g, '').trim();
       const v = JSON.parse(t);
       return { metin: v.metin || '', kayitlar: Array.isArray(v.kayitlar) ? v.kayitlar : [], model: ad };
+    } catch (e) {
+      if (e.code === 400 || e.code === 401 || e.code === 403) throw e;
+      son = e; console.warn('Model hatası', ad, e);
+    }
+  }
+  throw son;
+}
+
+// ---------- Fotoğraftan alışveriş listesi (el yazısı not, ekran görüntüsü, fiş, raf fotoğrafı) ----------
+export async function gorseldenListe({ anahtar, gorsel, mime = 'image/jpeg' }) {
+  if (!anahtar) { const e = new Error('Gemini anahtarı yok'); e.code = 'anahtar-yok'; throw e; }
+  const talimat = `Bu fotoğraf bir alışveriş listesi, not, mesaj ekran görüntüsü, fiş ya da ürün fotoğrafı olabilir.
+İçinden alınacak ürünleri çıkar. Türkçe, kısa ve Baş Harfi Büyük yaz (ör. "Süt", "Yumurta (30'lu)", "Domates 1 kg").
+Miktar/adet yazıyorsa ürün adının yanına ekle. Fiyat, mağaza adı, tarih gibi ürün olmayan şeyleri alma. Aynı ürünü bir kez yaz.
+Sadece şu JSON'u döndür: {"urunler": ["...", "..."]}. Hiç ürün yoksa {"urunler": []}.`;
+  const govde = JSON.stringify({ contents: [{ role: 'user', parts: [{ text: talimat }, { inline_data: { mime_type: mime, data: gorsel } }] }],
+    generationConfig: { responseMimeType: 'application/json', temperature: 0 } });
+  let son;
+  for (const ad of MODELLER) {
+    try {
+      const r = await fetch(`${UC}${ad}:generateContent`, { method: 'POST', signal: AbortSignal.timeout(SURE), headers: { 'Content-Type': 'application/json', 'x-goog-api-key': anahtar }, body: govde });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        const e = new Error(j?.error?.message || `HTTP ${r.status}`); e.code = r.status;
+        if (r.status === 400 || r.status === 401 || r.status === 403) throw e;
+        son = e; continue;
+      }
+      const t = (j.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('').replace(/^```(json)?|```$/g, '').trim();
+      const v = JSON.parse(t);
+      return (Array.isArray(v.urunler) ? v.urunler : []).map((x) => String(x).trim()).filter(Boolean).slice(0, 60);
     } catch (e) {
       if (e.code === 400 || e.code === 401 || e.code === 403) throw e;
       son = e; console.warn('Model hatası', ad, e);
