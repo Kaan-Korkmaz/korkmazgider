@@ -10,7 +10,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, AKIS, grupBul, kategoriAyarUygula, kategoriAyarKopya } from './parser.js';
 
-const SURUM = '2.8.3';
+const SURUM = '2.8.4';
 
 // ---------- Tema (gece modu) ----------
 function temaAl() { try { return localStorage.getItem('kg-tema') || 'otomatik'; } catch { return 'otomatik'; } }
@@ -1662,8 +1662,11 @@ function planHesapla(butce) {
   return { l, ay, faizTop, yetmedi, bitmedi: l.some((x) => x.b > 0.5) };
 }
 function planSheet() {
-  const enAz = S.debts.filter((d) => d.tur !== 'banka').reduce((a, d) => a + aylikOdeme(d), 0);
-  const oneri = Math.ceil((enAz * 1.2) / 1000) * 1000 || 5000;
+  // Gerçek en az: faiz eklendikten sonra asgarileri karşılayan en küçük tutar (yüzlüğe yuvarlı)
+  let alt = 0, ust = 2e6;
+  while (ust - alt > 100) { const m = (alt + ust) / 2; if (planHesapla(m).yetmedi) alt = m; else ust = m; }
+  const enAz = Math.ceil(ust / 100) * 100;
+  const oneri = enAz + 5000;
   const ayAdi = (n) => { const t = new Date(); t.setMonth(t.getMonth() + n - 1); return `${AYLAR[t.getMonth()]} ${t.getFullYear()}`; };
   const ciz2 = (sh, butce) => {
     const p = planHesapla(butce);
@@ -1677,12 +1680,22 @@ function planSheet() {
         <p class="ipucu">Her ay önce tüm asgariler/faizler ödenir, artan para en yüksek faizli borca gider. Yeni harcama yapılmadığı varsayılır; vergiler hariç. * Oran girilmemiş, TCMB azami oranı kullanıldı.</p>`;
   };
   sheetAc(`<h3>📉 Borç Kapatma Planı</h3>
-    <label class="alan"><span>Her ay borçlara ayırabileceğin toplam (₺)</span><input id="pl-b" inputmode="decimal" value="${esc(sayiAlan(oneri))}"></label>
-    <div class="hizli-tutar">${[[enAz, 'Sadece en az'], [oneri, 'Önerilen']].map(([v, ad]) => `<button type="button" data-pl="${Math.round(v)}">${ad}<br><b>${para(Math.round(v))}</b></button>`).join('')}</div>
+    <div class="pl-ust"><span>Her ay borçlara ayıracağın</span><b id="pl-goster">${para(oneri)}</b></div>
+    <input id="pl-kaydir" type="range" min="${enAz}" max="${enAz * 3}" step="500" value="${oneri}" class="pl-kaydir">
+    <div class="pl-cipler">${[[enAz, 'En az'], [enAz + 5000, '+5 bin'], [enAz + 10000, '+10 bin'], [enAz + 20000, '+20 bin']].map(([v, ad]) => `<button type="button" data-pl="${v}" class="${v === oneri ? 'secili' : ''}">${ad}<small>${para(v)}</small></button>`).join('')}</div>
+    <label class="alan" style="margin-top:6px"><span>ya da tutarı yaz (₺)</span><input id="pl-b" inputmode="decimal" value="${esc(sayiAlan(oneri))}"></label>
     <div id="pl-sonuc"></div>`, (sh) => {
-    const inp = $('#pl-b', sh);
-    inp.oninput = () => ciz2(sh, sayi(inp.value));
-    sh.querySelectorAll('[data-pl]').forEach((b) => (b.onclick = () => { inp.value = sayiAlan(+b.dataset.pl); ciz2(sh, +b.dataset.pl); }));
+    const inp = $('#pl-b', sh), kay = $('#pl-kaydir', sh);
+    const ayarla = (v, kaynak) => {
+      if (kaynak !== 'yazi') inp.value = sayiAlan(v);
+      if (kaynak !== 'kaydir') kay.value = String(v);
+      $('#pl-goster', sh).textContent = para(v);
+      sh.querySelectorAll('[data-pl]').forEach((x) => x.classList.toggle('secili', +x.dataset.pl === v));
+      ciz2(sh, v);
+    };
+    inp.oninput = () => ayarla(sayi(inp.value), 'yazi');
+    kay.oninput = () => ayarla(+kay.value, 'kaydir');
+    sh.querySelectorAll('[data-pl]').forEach((b) => (b.onclick = () => ayarla(+b.dataset.pl)));
     ciz2(sh, oneri);
   });
 }

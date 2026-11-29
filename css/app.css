@@ -621,3 +621,12 @@ body.kayitta .yazar-mik { animation: nabiz 1.1s ease-in-out infinite; }
 .uye-mini .kart-mini { flex: none !important; width: 44px !important; min-width: 44px; }
 .odeme-kisi { font-size: 12px; font-weight: 800; color: var(--soluk); margin: 2px 2px 2px; text-transform: uppercase; letter-spacing: .04em; }
 .odeme-grup .odeme-secim { padding-bottom: 6px; }
+/* Borç planı: tutar seçimi */
+.pl-ust { display: flex; justify-content: space-between; align-items: baseline; margin: 4px 2px 6px; font-weight: 700; color: var(--soluk); font-size: 14px; }
+.pl-ust b { font-size: 22px; color: var(--ana); font-variant-numeric: tabular-nums; }
+.pl-kaydir { width: 100%; height: 36px; accent-color: var(--ana); margin: 0 0 8px; }
+.pl-cipler { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 4px; }
+.pl-cipler button { padding: 8px 4px; border-radius: 12px; background: var(--kart2); border: 1.5px solid var(--cizgi); font-weight: 800; font-size: 13px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.pl-cipler button small { font-size: 10.5px; color: var(--soluk); font-weight: 700; }
+.pl-cipler button.secili { background: var(--ana); border-color: var(--ana); color: #fff; }
+.pl-cipler button.secili small { color: #fff; opacity: .85; }
