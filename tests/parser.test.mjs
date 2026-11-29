@@ -24,6 +24,7 @@ const vakalar = [
   ['oyun aldım gta oyunu 2000 tl', 2000, 'gider', 'oyun'],
   ['kent kart 200', 200, 'gider', 'ulasim'],
   ['dolmuş 40 tl', 40, 'gider', 'ulasim'],
+  ['damacana su 210', 210, 'gider', 'su'],
   ['youtube geliri 3500', 3500, 'gelir', 'youtube'],
   ['aco mama 600', 600, 'gider', 'evcil'],
   ['101 oynadık 300 tl', 300, 'gider', 'eglence'],

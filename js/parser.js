@@ -1,8 +1,9 @@
 // "200 tl bira aldık" gibi cümleleri tutar + kategori + tür + tarihe çevirir.
 
 export const GIDER_KATEGORI = [
-  { id: 'market', ad: 'Market', ikon: '🛒', k: ['market', 'migros', 'bim', 'a101', 'şok', 'carrefour', 'manav', 'kasap', 'ekmek', 'süt', 'yumurta', 'meyve', 'sebze', 'bakkal', 'pazar', 'erzak', 'su aldık', 'damacana', 'deterjan', 'peynir', 'et aldık', 'tavuk', 'temizlik', 'şampuan', 'gratis', 'watsons', 'rossmann', 'kişisel bakım'] },
+  { id: 'market', ad: 'Market', ikon: '🛒', k: ['market', 'migros', 'bim', 'a101', 'şok', 'carrefour', 'manav', 'kasap', 'ekmek', 'süt', 'yumurta', 'meyve', 'sebze', 'bakkal', 'pazar', 'erzak', 'deterjan', 'peynir', 'et aldık', 'tavuk', 'temizlik', 'şampuan', 'gratis', 'watsons', 'rossmann', 'kişisel bakım'] },
   { id: 'alkol', ad: 'Alkol', ikon: '🍺', k: ['bira', 'rakı', 'şarap', 'viski', 'votka', 'alkol', 'efes', 'tuborg', 'cin', 'likör', 'içki'] },
+  { id: 'su', ad: 'Su', ikon: '💧', k: ['su aldık', 'su aldım', 'su söyledik', 'su geldi', 'damacana', 'sucu', 'damacana su'] },
   { id: 'sigara', ad: 'Sigara', ikon: '🚬', k: ['sigara', 'tütün', 'puro', 'tekel', 'marlboro', 'parliament', 'kent', 'camel', 'winston', 'iqos', 'elektronik sigara', 'çakmak'] },
   { id: 'yemek', ad: 'Dışarıdan Yemek', ikon: '🍽️', k: ['restoran', 'lokanta', 'yemek', 'yemek yedik', 'dışarıda', 'dışarıdan', 'yemeksepeti', 'getir yemek', 'trendyol yemek', 'pizza', 'burger', 'döner', 'kebap', 'lahmacun', 'pide', 'kahve', 'starbucks', 'kafe', 'cafe', 'çay', 'tatlı', 'simit', 'tost', 'dürüm', 'paket servis', 'kahvaltı', 'çiğ köfte', 'köfte'] },
   { id: 'fatura', ad: 'Faturalar', ikon: '💡', k: ['fatura', 'elektrik', 'doğalgaz', 'doğal gaz', 'su faturası', 'internet', 'telefon faturası', 'gülo telefon', 'kaan telefon', 'aidat', 'turkcell', 'vodafone', 'türk telekom', 'superonline'] },
@@ -177,7 +178,7 @@ export function kategori(id) {
 export const KAT_RENK = {
   market: '#22b573', sigara: '#8d8d9b', alkol: '#f4a62a', yemek: '#ff7a45', fatura: '#f5c518', kira: '#4f46e5',
   ulasim: '#2f8cff', saglik: '#ff5d8f', giyim: '#d946ef', ev: '#a8794e', bakim: '#ff8fd0', eglence: '#00c2c7',
-  teknoloji: '#5b6cff', hediye: '#ff4d6d', evcil: '#b9905a', abonelik: '#9a5cff', borc: '#e5484d', diger: '#e0a100', oyun: '#3b82f6', youtube: '#ff3b30',
+  teknoloji: '#5b6cff', hediye: '#ff4d6d', evcil: '#b9905a', abonelik: '#9a5cff', borc: '#e5484d', diger: '#e0a100', su: '#0ea5e9', oyun: '#3b82f6', youtube: '#ff3b30',
   maas: '#14b06a', ek: '#2fbf8f', kira_g: '#3ac0a0', iade: '#5ad1c9', diger_g: '#7cc4a0',
 };
 export const katRenk = (id) => KAT_RENK[id] || '#9aa0b4';
@@ -186,21 +187,23 @@ export const katRenk = (id) => KAT_RENK[id] || '#9aa0b4';
 export const GRUPLAR = [
   { id: 'market', ad: 'Market', ikon: '🛒', alt: ['market'] },
   { id: 'alkol', ad: 'Alkol', ikon: '🍺', alt: ['alkol'] },
+  { id: 'su', ad: 'Su', ikon: '💧', alt: ['su'] },
   { id: 'sigara', ad: 'Sigara', ikon: '🚬', alt: ['sigara'] },
   { id: 'yemek', ad: 'Dışarıdan Yemek', ikon: '🍽️', alt: ['yemek'] },
+  { id: 'aco', ad: 'ACO', ikon: '🐾', alt: ['evcil'] },
+  { id: 'diger', ad: 'Extralar', ikon: '✨', alt: ['diger'] },
   { id: 'fatura', ad: 'Faturalar', ikon: '💡', alt: ['fatura'] },
   { id: 'ulasim', ad: 'Ulaşım', ikon: '🚌', alt: ['ulasim'] },
   { id: 'eglence', ad: 'Gezme & Sosyal', ikon: '🥂', alt: ['eglence'] },
   { id: 'oyun', ad: 'Oyun', ikon: '🎮', alt: ['oyun'] },
-  { id: 'aco', ad: 'ACO', ikon: '🐾', alt: ['evcil'] },
-  { id: 'diger', ad: 'Extralar', ikon: '✨', alt: ['diger'] },
   { id: 'gelir', ad: 'Gelir', ikon: '💰', alt: ['maas', 'ek', 'youtube', 'diger_g'], gelir: true },
 ];
 export const URUNLER = {
-  market: ['Migros', 'BİM', 'A101', 'Şok', 'Carrefour'],
+  market: [],
   alkol: ['Bira', 'Diğer'],
   sigara: ['Tekel', 'Tütün'],
   yemek: [],
+  su: [],
   fatura: ['Elektrik', 'Doğalgaz', 'Su', 'İnternet', 'Gülo Telefon', 'Kaan Telefon'],
   ulasim: ['Kent Kart', 'Dolmuş', 'Taksi'],
   eglence: ['Sinema', '101', 'Arkadaşlarla Dışarı', 'Tatil', 'Konser'],
@@ -211,11 +214,11 @@ export const URUNLER = {
 };
 // Ekle akışı: önce seçenek (ya da yazı), sonra tutar. kim: önce kişi sorulur. baska: "Başka" ile yazılabilir.
 export const AKIS = {
-  market: { soru: 'Hangi market?', baska: true },
   alkol: { soru: 'Ne aldınız?' },
+  su: { sabit: 210 }, // tutar hazır gelir (değiştirilirse hatırlanır), son seçilen kart hatırlanır
   sigara: { soru: 'Ne aldınız?' },
   yemek: { soru: 'Nereden yediniz?', yazi: 'Örn: Burger King' },
-  fatura: { soru: 'Hangi fatura?' },
+  fatura: { soru: 'Hangi fatura?', coklu: true },
   ulasim: { soru: 'Nasıl gittiniz?' },
   eglence: { kim: true, soru: 'Ne yaptınız?', baska: true },
   oyun: { soru: 'Nereden?', baska: true, not: 'Oyun adı (isteğe bağlı)' },
