@@ -10,7 +10,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, grupBul, kategoriAyarUygula, kategoriAyarKopya } from './parser.js';
 
-const SURUM = '1.8.0';
+const SURUM = '1.8.1';
 
 // ---------- Firebase ----------
 const fb = initializeApp(firebaseConfig);
@@ -106,12 +106,47 @@ function toast(msg, eylem, fn, sure = 2800) {
 function sheetAc(html, bagla) {
   const sh = $('#sheet');
   sh.innerHTML = html;
-  sh.hidden = false; $('#sheet-arka').hidden = false;
+  sh.style.transition = 'none'; sh.style.transform = '';
+  sh.hidden = false; $('#sheet-arka').hidden = false; $('#sheet-arka').style.opacity = '';
   sh.scrollTop = 0;
   bagla?.(sh);
 }
-function sheetKapat() { $('#sheet').hidden = true; $('#sheet-arka').hidden = true; }
+function sheetKapat() { const sh = $('#sheet'); sh.hidden = true; sh.style.transform = ''; $('#sheet-arka').hidden = true; }
 $('#sheet-arka').onclick = sheetKapat;
+// Aşağı çekince kapanır (en üstteyken)
+(() => {
+  const sh = $('#sheet'), arka = $('#sheet-arka');
+  let y0 = 0, x0 = 0, dy = 0, cekiyor = false, karar = false;
+  sh.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) return;
+    y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; karar = false;
+    cekiyor = sh.scrollTop <= 0;
+  }, { passive: true });
+  sh.addEventListener('touchmove', (e) => {
+    if (!cekiyor) return;
+    const my = e.touches[0].clientY - y0, mx = e.touches[0].clientX - x0;
+    if (!karar) {
+      if (Math.abs(my) < 6 && Math.abs(mx) < 6) return;
+      karar = true;
+      if (my <= 0 || Math.abs(mx) > Math.abs(my) || sh.scrollTop > 0) { cekiyor = false; return; }
+      document.activeElement?.blur?.();
+    }
+    dy = Math.max(0, my);
+    e.preventDefault();
+    sh.style.transition = 'none';
+    sh.style.transform = `translateY(${dy}px)`;
+    arka.style.opacity = String(Math.max(0.2, 1 - dy / 400));
+  }, { passive: false });
+  const bitir = () => {
+    if (!cekiyor || !karar) { cekiyor = false; return; }
+    cekiyor = false;
+    sh.style.transition = 'transform .2s ease';
+    if (dy > 110) { sh.style.transform = 'translateY(100%)'; setTimeout(() => { sheetKapat(); sh.style.transition = 'none'; }, 180); }
+    else { sh.style.transform = 'translateY(0)'; arka.style.opacity = ''; }
+  };
+  sh.addEventListener('touchend', bitir);
+  sh.addEventListener('touchcancel', bitir);
+})();
 
 const hRef = (...p) => (p.length ? doc(db, 'households', S.hid, ...p) : doc(db, 'households', S.hid));
 const kol = (k) => collection(db, 'households', S.hid, k);
