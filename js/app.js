@@ -10,7 +10,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, grupBul, kategoriAyarUygula, kategoriAyarKopya } from './parser.js';
 
-const SURUM = '2.1.0';
+const SURUM = '2.2.0';
 
 // ---------- Firebase ----------
 const fb = initializeApp(firebaseConfig);
@@ -1098,6 +1098,9 @@ const LOGO_SITE = {
   storytel: 'storytel.com', audible: 'audible.com', deezer: 'deezer.com', 'fizy': 'fizy.com', 'blu tv': 'blutv.com', 'puhutv': 'puhutv.com',
   'paramount': 'paramountplus.com', 'crunchyroll': 'crunchyroll.com', 'ea play': 'ea.com', 'ubisoft': 'ubisoft.com', 'epic': 'epicgames.com',
 };
+// Uygulamanın içinde gelen logolar (anında açılır); diğerleri Google'dan çekilir
+const LOGO_YEREL = new Set(['adobe.com','amazon.com.tr','apify.com','apple.com','audible.com','blutv.com','canva.com','capcut.com','claude.ai','crunchyroll.com','cursor.com','deezer.com','discord.com','disneyplus.com','dropbox.com','duolingo.com','ea.com','elevenlabs.io','exxen.com','fizy.com','gain.tv','gemini.google.com','getir.com','github.com','google.com','hepsiburada.com','higgsfield.ai','icloud.com','instagram.com','kick.com','linkedin.com','macfit.com.tr','max.com','microsoft.com','midjourney.com','mubi.com','music.apple.com','netflix.com','notion.so','one.google.com','openai.com','paramountplus.com','perplexity.ai','playstation.com','primevideo.com','puhutv.com','spotify.com','ssportplus.com','steampowered.com','storytel.com','tabii.com','tinder.com','tod.tv','trendyol.com','tv.apple.com','twitch.tv','ubisoft.com','vodafone.com.tr','x.ai','x.com','xbox.com','yemeksepeti.com','youtube.com']);
+const logoSrc = (site) => (LOGO_YEREL.has(site) ? `icons/logolar/${site}.png` : `https://www.google.com/s2/favicons?domain=${encodeURIComponent(site)}&sz=128`);
 function logoSite(s) {
   if (s.site) return s.site.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
   const ad = (s.ad || '').toLocaleLowerCase('tr-TR');
@@ -1108,7 +1111,7 @@ function logoSite(s) {
 function subLogo(s, boy = 40) {
   const site = logoSite(s);
   const harf = esc((s.ad || '?').trim().charAt(0).toLocaleUpperCase('tr-TR'));
-  return `<span class="sub-logo" style="width:${boy}px;height:${boy}px;font-size:${Math.round(boy * 0.45)}px"><i>${harf}</i>${site ? `<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(site)}&sz=128" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>`;
+  return `<span class="sub-logo" style="width:${boy}px;height:${boy}px;font-size:${Math.round(boy * 0.45)}px"><i>${harf}</i>${site ? `<img src="${logoSrc(site)}" alt="" decoding="async" onerror="this.remove()">` : ''}</span>`;
 }
 
 function odemeDurum(o) {
@@ -1568,6 +1571,49 @@ function baglaAyar() {
   };
   $('#cikis').onclick = cikisSor;
 }
+
+// ---------- Sağa kaydır = geri (tek elle; ekranın her yerinden) ----------
+function geriHedef() {
+  if (!$('#sheet').hidden) return () => sheetKapat();
+  if (S.sekme === 'ana' && S.ekle.adim !== 'grup') return () => $('#geri-adim')?.click();
+  if (S.sekme === 'kategoriler') return () => { S.sekme = 'ayar'; ciz(); window.scrollTo(0, 0); };
+  if (S.sekme === 'ayar') return () => { S.sekme = 'ana'; S.ekle = { adim: 'grup' }; ciz(); window.scrollTo(0, 0); };
+  return null;
+}
+(() => {
+  const ok = document.createElement('div');
+  ok.className = 'geri-ok'; ok.innerHTML = IKON.geri; document.body.appendChild(ok);
+  let x0 = 0, y0 = 0, dx = 0, durum = null, hedef = null; // durum: null | 'x' | 'iptal'
+  const ESIK = 80;
+  document.addEventListener('touchstart', (e) => {
+    durum = null; dx = 0; hedef = null;
+    if (e.touches.length !== 1 || !S.hane || BASILI || KAYIT) { durum = 'iptal'; return; }
+    if (e.target.closest?.('.kaydir, input[type=range], .yatay-kaydir')) { durum = 'iptal'; return; }
+    hedef = geriHedef();
+    if (!hedef) { durum = 'iptal'; return; }
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
+  }, { passive: true, capture: true });
+  document.addEventListener('touchmove', (e) => {
+    if (durum === 'iptal' || !hedef) return;
+    const mx = e.touches[0].clientX - x0, my = e.touches[0].clientY - y0;
+    if (!durum) {
+      if (Math.abs(mx) < 10 && Math.abs(my) < 10) return;
+      if (mx > 0 && Math.abs(mx) > Math.abs(my) * 1.6) durum = 'x'; else { durum = 'iptal'; return; }
+    }
+    dx = Math.max(0, mx);
+    const p = Math.min(1, dx / ESIK);
+    ok.style.transform = `translate(${Math.min(dx, ESIK) * 0.6 - 40}px, -50%) scale(${0.6 + p * 0.4})`;
+    ok.style.opacity = String(p);
+    ok.classList.toggle('hazir', dx >= ESIK);
+  }, { passive: true, capture: true });
+  const bitir = () => {
+    if (durum === 'x' && hedef && dx >= ESIK) { document.activeElement?.blur?.(); hedef(); }
+    durum = null; hedef = null; dx = 0;
+    ok.style.opacity = '0'; ok.style.transform = 'translate(-40px, -50%) scale(.6)'; ok.classList.remove('hazir');
+  };
+  document.addEventListener('touchend', bitir, { capture: true });
+  document.addEventListener('touchcancel', bitir, { capture: true });
+})();
 
 // ---------- Güncelleme ----------
 // Yayındaki sürümü okur; farklıysa önbelleği temizleyip yeniden yükler (veriler Firebase'de, silinmez).

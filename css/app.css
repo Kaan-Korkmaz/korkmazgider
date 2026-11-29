@@ -453,3 +453,8 @@ body.kayitta .yazar-mik { animation: nabiz 1.1s ease-in-out infinite; }
 .sub-satir .detay > span:last-child { overflow: hidden; text-overflow: ellipsis; }
 .sub-satir .tutar { font-size: 14.5px; }
 .sub-satir .detay .rozet { flex: none; }
+/* Sağa kaydır = geri göstergesi */
+.geri-ok { position: fixed; left: 0; top: 50%; z-index: 90; width: 44px; height: 44px; border-radius: 50%; background: var(--kart); color: var(--soluk);
+  box-shadow: 0 4px 14px rgba(40,20,90,.25); display: grid; place-items: center; opacity: 0; transform: translate(-40px, -50%) scale(.6); pointer-events: none; transition: opacity .15s, background .15s, color .15s; }
+.geri-ok svg { width: 24px; height: 24px; }
+.geri-ok.hazir { background: var(--ana); color: #fff; }
