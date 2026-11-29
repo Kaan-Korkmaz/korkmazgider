@@ -10,7 +10,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, grupBul, kategoriAyarUygula, kategoriAyarKopya } from './parser.js';
 
-const SURUM = '2.0.0';
+const SURUM = '2.0.1';
 
 // ---------- Firebase ----------
 const fb = initializeApp(firebaseConfig);
@@ -767,8 +767,9 @@ function ekleSayfa() {
   if (E.adim === 'kat') {
     return `${ust}<div class="secim-liste">${grup.alt.map((id) => `<button data-kat="${id}" style="--r:${katRenk(id)}">${katIkon(id)}<span class="ad">${esc(kategori(id).ad)}</span><i>›</i></button>`).join('')}</div>`;
   }
-  // tutar (+ isteğe bağlı detay)
+  // tutar (+ detay: varsayılan açık, gizlenirse telefonda hatırlanır)
   const secili = E.secili || [];
+  const detayAcik = detayTercih();
   const liste = [...new Set([...(URUNLER[E.kat] || []), ...secili])];
   const gelir = grup?.gelir;
   const ipucu = { oyun: 'Oyunun adı, örn: GTA 6', diger: 'Ne aldın? Örn: Uzay Lambası', yemek: 'Nereden? Örn: Burger King' }[E.kat] || (gelir ? 'Ne geliri?' : 'Ne aldın? Örn: Tuvalet Kağıdı');
@@ -781,10 +782,10 @@ function ekleSayfa() {
   <button class="btn ana tam buyuk-btn" id="kaydet" style="margin-top:16px">${gelir ? 'Geliri Kaydet' : 'Kaydet'}</button>
   <div class="ek-secenek">
     <button id="gun-btn">📅 <span id="gun-yazi">Bugün</span></button>
-    <button id="detay-btn" class="${secili.length ? 'gizli' : ''}">＋ Detay Ekle</button>
+    <button id="detay-btn">${detayAcik || secili.length ? '− Detayı Gizle' : '＋ Detay Ekle'}</button>
   </div>
   <input type="date" id="tarih-sec" class="gizli" value="${bugunS()}" max="${bugunS()}">
-  <div id="detay" class="${secili.length ? '' : 'gizli'}">
+  <div id="detay" class="${detayAcik || secili.length ? '' : 'gizli'}">
     ${liste.length ? `<h2 style="margin-top:18px">${gelir ? 'Ne Geliri?' : 'Neler Aldın?'} <small>Birden fazla seçebilirsin</small></h2>` : '<h2 style="margin-top:18px">Detay</h2>'}
     <div class="icerik-cipler" id="icerik">${liste.map((u) => `<button data-icerik="${esc(u)}" class="${secili.includes(u) ? 'secili' : ''}" style="--r:${katRenk(E.kat)}">${esc(u)}</button>`).join('')}
       ${liste.length ? '<button id="icerik-ekle" class="diger">+ Başka</button>' : ''}</div>
@@ -792,6 +793,7 @@ function ekleSayfa() {
     <input id="ek-not" class="ek-not" placeholder="Not (isteğe bağlı)" autocomplete="off" style="margin-top:10px">
   </div>`;
 }
+function detayTercih() { try { return localStorage.getItem('kg-detay') !== '0'; } catch { return true; } }
 // Gezme & Sosyal: kimle? (Beraber / kişi 1 / kişi 2) — seçmek zorunlu değil
 function kimleSecenek() { return [['beraber', 'Beraber'], ...(S.hane.members || []).map((u) => [u, kisiAdi(u)])]; }
 function kimleAd(k) { return k === 'beraber' ? 'Beraber' : kisiAdi(k); }
@@ -843,7 +845,12 @@ function baglaEkle() {
   app.querySelectorAll('[data-icerik]').forEach(cipBagla);
   let kimle = null;
   kimleBagla(app, (k) => (kimle = k));
-  $('#detay-btn').onclick = () => { $('#detay').classList.remove('gizli'); $('#detay-btn').classList.add('gizli'); if (!$('#ozel').classList.contains('gizli')) $('#ozel-ad').focus(); };
+  $('#detay-btn').onclick = () => {
+    const ac = $('#detay').classList.contains('gizli');
+    $('#detay').classList.toggle('gizli', !ac);
+    $('#detay-btn').textContent = ac ? '− Detayı Gizle' : '＋ Detay Ekle';
+    try { localStorage.setItem('kg-detay', ac ? '1' : '0'); } catch {}
+  };
   $('#icerik-ekle')?.addEventListener('click', () => { $('#ozel').classList.remove('gizli'); $('#ozel-ad').focus(); });
   const ozelEkle = () => {
     const v0 = $('#ozel-ad').value.trim(); if (!v0) return;
