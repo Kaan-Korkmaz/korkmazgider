@@ -10,7 +10,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, grupBul, kategoriAyarUygula, kategoriAyarKopya } from './parser.js';
 
-const SURUM = '1.8.2';
+const SURUM = '1.9.0';
 
 // ---------- Firebase ----------
 const fb = initializeApp(firebaseConfig);
@@ -88,6 +88,7 @@ const IKON = {
   geri: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
   kayitlar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>',
   ev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>',
+  gonder: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
   goz: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
   gozKapali: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.8 3.7M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/></svg>',
   mik: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg>',
@@ -440,6 +441,19 @@ function ciz(guncelleme = false) {
   if (S.sekme === 'ayar') baglaAyar();
   if (guncelleme) window.scrollTo(0, kayma);
 }
+// Klavye: yazı çubuğu klavyenin hemen üstüne çıkar (iPhone'da visualViewport ile)
+(() => {
+  const vv = window.visualViewport;
+  if (!vv) return;
+  const ayarla = () => {
+    const alt = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+    const acik = alt > 80;
+    document.body.classList.toggle('klavye-acik', acik);
+    document.documentElement.style.setProperty('--klavye', acik ? alt + 'px' : '0px');
+  };
+  vv.addEventListener('resize', ayarla);
+  vv.addEventListener('scroll', ayarla);
+})();
 addEventListener('online', () => ciz(true));
 addEventListener('offline', () => ciz(true));
 
@@ -448,11 +462,12 @@ function menu() {
   return `<nav class="menu">${m.map(([id, ad]) => id === 'ana'
     ? `<button data-sekme="ana" class="menu-ev ${S.sekme === 'ana' ? 'aktif' : ''}" aria-label="Ana Sayfa"><span>${IKON.ev}</span>${ad}</button>`
     : `<button data-sekme="${id}" class="${S.sekme === id ? 'aktif' : ''}">${IKON[id]}${ad}</button>`).join('')}</nav>
-  <button class="yuzen-mik" id="menu-mik" aria-label="Basılı tut ve konuş">${IKON.mik}</button>`;
+  ${S.sekme === 'ana' && S.ekle.adim === 'grup' ? '' : `<button class="yuzen-mik" id="menu-mik" aria-label="Basılı tut ve konuş">${IKON.mik}</button>`}`;
 }
 function baglaGenel() {
   app.querySelectorAll('[data-sekme]').forEach((b) => (b.onclick = () => { if (b.dataset.sekme === 'ana') S.ekle = { adim: 'grup' }; S.sekme = b.dataset.sekme; ciz(); window.scrollTo(0, 0); }));
   mikBagla($('#menu-mik'));
+  mikBagla($('#yazar-mik'));
   app.querySelectorAll('[data-tx]').forEach((b) => (b.onclick = () => kayitSheet(S.tx.find((t) => t.id === b.dataset.tx))));
 }
 
@@ -580,13 +595,16 @@ function anaSayfa() {
   </button>
   ${yak.length ? `<button class="uyari-serit" data-sekme="sabit">⏰ ${yak.map((y) => `${esc(y.tip === 'borc' ? y.o.banka : y.o.ad)} ${gunYazi(y.fark).toLocaleLowerCase('tr-TR')}`).join(' · ')}</button>` : ''}
 
-  <div class="giris buyuk">
-    <input id="hizli" placeholder="Yaz: 200 TL bira aldık" autocomplete="off" enterkeyhint="done">
-    <button class="ekle" id="ekle">Ekle</button>
-  </div>
-  <div class="onizleme" id="onizleme"></div>
+  ${ekleSayfa()}
 
-  ${ekleSayfa()}`;
+  <div class="yazar" id="yazar">
+    <div class="onizleme" id="onizleme"></div>
+    <div class="yazar-kutu">
+      <button class="yazar-mik" id="yazar-mik" aria-label="Basılı tut ve konuş">${IKON.mik}</button>
+      <input id="hizli" placeholder="Yaz: 200 TL bira aldık" autocomplete="off" enterkeyhint="send">
+      <button class="yazar-gonder" id="ekle" aria-label="Ekle">${IKON.gonder}</button>
+    </div>
+  </div>`;
 }
 
 function onizlemeCiz(metin) {
@@ -604,7 +622,9 @@ function baglaAna(eskiYazi, odak) {
   const inp = $('#hizli');
   if (eskiYazi) { inp.value = eskiYazi; onizlemeCiz(eskiYazi); }
   if (odak) inp.focus();
-  inp.oninput = () => onizlemeCiz(inp.value);
+  const dolu = () => $('#ekle')?.classList.toggle('dolu', !!inp.value.trim());
+  inp.oninput = () => { onizlemeCiz(inp.value); dolu(); };
+  dolu();
   const gonder = () => {
     const m = inp.value.trim();
     if (!m) { inp.focus(); return; }
@@ -725,9 +745,9 @@ function ekleSayfa() {
   if (E.adim === 'grup') {
     const son = sonUrunler();
     return `
-    ${son.length ? `<h2>Son Eklenenler</h2><div class="hizli-cipler">${son.map((t, i) => `<button data-son="${i}" style="--r:${katRenk(t.kategori)}">${kategori(t.kategori).ikon} ${esc(t.urun)} <small>${para(t.tutar)}</small></button>`).join('')}</div>` : ''}
     <h2>Kategoriden Seç</h2>
-    <div class="grup-izgara">${GRUPLAR.map((g) => `<button data-grup="${g.id}" style="--r:${katRenk(g.alt[0])}"><b>${g.ikon}</b><span>${esc(g.ad)}</span></button>`).join('')}</div>`;
+    <div class="grup-izgara">${GRUPLAR.map((g) => `<button data-grup="${g.id}" style="--r:${katRenk(g.alt[0])}"><b>${g.ikon}</b><span>${esc(g.ad)}</span></button>`).join('')}</div>
+    ${son.length ? `<h2>Son Eklenenler</h2><div class="hizli-cipler">${son.map((t, i) => `<button data-son="${i}" style="--r:${katRenk(t.kategori)}">${kategori(t.kategori).ikon} ${esc(t.urun)} <small>${para(t.tutar)}</small></button>`).join('')}</div>` : ''}`;
   }
   if (E.adim === 'kat') {
     return `${ust}<div class="secim-liste">${grup.alt.map((id) => `<button data-kat="${id}" style="--r:${katRenk(id)}">${katIkon(id)}<span class="ad">${esc(kategori(id).ad)}</span><i>›</i></button>`).join('')}</div>`;
