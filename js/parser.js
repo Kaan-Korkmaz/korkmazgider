@@ -163,3 +163,12 @@ export function cumleCoz(metin, bugun = new Date()) {
 export function kategori(id) {
   return GIDER_KATEGORI.find((c) => c.id === id) || GELIR_KATEGORI.find((c) => c.id === id) || { id, ad: id, ikon: '•' };
 }
+
+// Kategori renkleri (grafik ve ikon zeminleri)
+export const KAT_RENK = {
+  market: '#22b573', sigara: '#8d8d9b', alkol: '#f4a62a', yemek: '#ff7a45', fatura: '#f5c518', kira: '#4f46e5',
+  ulasim: '#2f8cff', saglik: '#ff5d8f', giyim: '#d946ef', ev: '#a8794e', bakim: '#ff8fd0', eglence: '#00c2c7',
+  teknoloji: '#5b6cff', hediye: '#ff4d6d', evcil: '#b9905a', abonelik: '#9a5cff', borc: '#e5484d', diger: '#9aa0b4',
+  maas: '#14b06a', ek: '#2fbf8f', kira_g: '#3ac0a0', iade: '#5ad1c9', diger_g: '#7cc4a0',
+};
+export const katRenk = (id) => KAT_RENK[id] || '#9aa0b4';

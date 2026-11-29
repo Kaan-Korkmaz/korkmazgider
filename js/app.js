@@ -8,9 +8,9 @@ import {
   deleteDoc, addDoc, collection, onSnapshot, serverTimestamp, arrayUnion,
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js';
-import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd } from './parser.js';
+import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk } from './parser.js';
 
-const SURUM = '1.0.0';
+const SURUM = '1.1.0';
 
 // ---------- Firebase ----------
 const fb = initializeApp(firebaseConfig);
@@ -48,11 +48,43 @@ function gunAdi(s) {
   return `${d.getDate()} ${AYLAR[d.getMonth()]} ${GUNLER[d.getDay()]}`;
 }
 function kisiAdi(uid) { return (S.hane?.names?.[uid]) || 'Biri'; }
+function kisiSinif(uid) {
+  if (uid === 'ortak') return 'ortak';
+  return (S.hane?.members || []).indexOf(uid) === 1 ? 'k2' : 'k1';
+}
+function kisiRenk(uid) { return uid === 'ortak' ? 'var(--soluk)' : `var(--${kisiSinif(uid)})`; }
 function kisiRozet(uid) {
   if (!uid) return '';
-  const es = uid !== S.user.uid;
-  return `<span class="kisi ${es ? 'es' : ''}">${esc(kisiAdi(uid))}</span>`;
+  return `<span class="kisi ${kisiSinif(uid)}">${esc(uid === 'ortak' ? 'Ortak' : kisiAdi(uid))}</span>`;
 }
+// Kategori ikonu: renkli zemin
+function katIkon(id, cls = 'ikon') {
+  const k = kategori(id), r = katRenk(id);
+  return `<span class="${cls}" style="background:${r}26;color:${r}">${k.ikon}</span>`;
+}
+// SVG halka grafik
+function halka(dilimler, boy = 120, kalin = 16, ortaUst = '', ortaAlt = '') {
+  const r = (boy - kalin) / 2, c = 2 * Math.PI * r, top = dilimler.reduce((a, d) => a + d.v, 0) || 1;
+  let ofs = 0;
+  const yaylar = dilimler.map((d) => {
+    const u = (d.v / top) * c, bos = dilimler.length > 1 ? Math.min(3, u * 0.3) : 0;
+    const el = `<circle r="${r}" cx="${boy / 2}" cy="${boy / 2}" fill="none" stroke="${d.renk}" stroke-width="${kalin}"
+      stroke-dasharray="${Math.max(0, u - bos)} ${c}" stroke-dashoffset="${-ofs}" transform="rotate(-90 ${boy / 2} ${boy / 2})"/>`;
+    ofs += u; return el;
+  }).join('');
+  return `<svg class="halka" width="${boy}" height="${boy}" viewBox="0 0 ${boy} ${boy}">
+    <circle r="${r}" cx="${boy / 2}" cy="${boy / 2}" fill="none" stroke="currentColor" stroke-opacity=".12" stroke-width="${kalin}"/>${yaylar}
+    ${ortaUst ? `<text x="50%" y="48%" text-anchor="middle" font-size="${boy / 7.5}" font-weight="800" fill="currentColor">${ortaUst}</text>` : ''}
+    ${ortaAlt ? `<text x="50%" y="63%" text-anchor="middle" font-size="${boy / 11}" font-weight="600" fill="currentColor" opacity=".65">${ortaAlt}</text>` : ''}
+  </svg>`;
+}
+const IKON = {
+  ana: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>',
+  rapor: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg>',
+  sabit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19M6.5 15h4"/></svg>',
+  ayar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>',
+  mik: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg>',
+};
 
 let toastZ;
 function toast(msg, eylem, fn, sure = 3500) {
@@ -90,7 +122,7 @@ function girisEkrani(mod = 'giris', hata = '') {
   const kayit = mod === 'kayit';
   app.innerHTML = `
   <div class="karsilama">
-    <div class="logo-buyuk">₺</div>
+    <img class="logo-buyuk" src="icons/icon-192.png" alt="GK">
     <h1>Korkmazgider</h1>
     <p class="alt">${kayit ? 'Hesap oluştur' : 'Ailemizin ortak cüzdanı'}</p>
     ${hata ? `<p class="hata">${esc(hata)}</p>` : ''}
@@ -149,7 +181,7 @@ function haneEkrani(hata = '') {
   const davet = new URLSearchParams(location.search).get('katil') || localStorage.getItem('kg-katil') || '';
   app.innerHTML = `
   <div class="karsilama">
-    <div class="logo-buyuk">🏠</div>
+    <img class="logo-buyuk" src="icons/icon-192.png" alt="GK">
     <h1>Merhaba ${esc(S.profil?.ad || '')}</h1>
     <p class="alt">Eşinle ortak bir hane kur ya da onun kurduğu haneye katıl.</p>
     ${hata ? `<p class="hata">${esc(hata)}</p>` : ''}
@@ -321,8 +353,8 @@ addEventListener('online', () => ciz(true));
 addEventListener('offline', () => ciz(true));
 
 function menu() {
-  const m = [['ana', '🏠', 'Ana'], ['rapor', '📊', 'Rapor'], ['sabit', '🏦', 'Borç & Üyelik'], ['ayar', '⚙️', 'Ayarlar']];
-  return `<nav class="menu">${m.map(([id, i, ad]) => `<button data-sekme="${id}" class="${S.sekme === id ? 'aktif' : ''}"><span class="i">${i}</span>${ad}</button>`).join('')}</nav>`;
+  const m = [['ana', 'Ana'], ['rapor', 'Rapor'], ['sabit', 'Borç & Üyelik'], ['ayar', 'Ayarlar']];
+  return `<nav class="menu">${m.map(([id, ad]) => `<button data-sekme="${id}" class="${S.sekme === id ? 'aktif' : ''}">${IKON[id]}${ad}</button>`).join('')}</nav>`;
 }
 function baglaGenel() {
   app.querySelectorAll('[data-sekme]').forEach((b) => (b.onclick = () => { S.sekme = b.dataset.sekme; ciz(); window.scrollTo(0, 0); }));
@@ -332,7 +364,7 @@ function baglaGenel() {
 function satirTx(t) {
   const k = kategori(t.kategori);
   return `<button class="satir" data-tx="${t.id}">
-    <span class="ikon">${k.ikon}</span>
+    ${katIkon(t.kategori)}
     <span class="orta"><span class="baslik">${esc(t.not || k.ad)}</span>
       <span class="detay">${kisiRozet(t.kim)}<span>${esc(k.ad)}</span></span></span>
     <span class="tutar ${t.tur}-y">${t.tur === 'gelir' ? '+' : '−'}${para(t.tutar)}</span>
@@ -350,32 +382,48 @@ function gunGrupla(liste, limit = Infinity) {
 
 // ----- Ana sayfa -----
 function anaSayfa() {
+  const b = new Date();
   const ay = aralik('ay', 0);
   const ayT = topla(S.tx.filter((t) => aralikta(t, ay)));
+  // Geçen ayın aynı gününe kadar harcanan (adil karşılaştırma)
+  const gb = new Date(b.getFullYear(), b.getMonth() - 1, 1);
+  const gs = new Date(b.getFullYear(), b.getMonth() - 1, Math.min(b.getDate(), new Date(b.getFullYear(), b.getMonth(), 0).getDate()));
+  const gecen = topla(S.tx.filter((t) => t.tarih >= ymd(gb) && t.tarih <= ymd(gs))).gider;
+  const fark = gecen ? ((ayT.gider - gecen) / gecen) * 100 : null;
   const bugun = topla(S.tx.filter((t) => t.tarih === bugunS()));
-  const hafta = topla(S.tx.filter((t) => aralikta(t, aralik('hafta', 0))));
   const yak = yaklasanlar(7);
-  const b = new Date();
+  const katlar = Object.entries(ayT.kat).sort((x, y) => y[1] - x[1]);
+  const ilk = katlar.slice(0, 4), diger = katlar.slice(4).reduce((a, [, v]) => a + v, 0);
+  const dilim = ilk.map(([id, v]) => ({ v, renk: katRenk(id) })).concat(diger ? [{ v: diger, renk: '#b9b3cc' }] : []);
   return `
-  <div class="ust"><div><h1>Korkmazgider</h1><div class="alt">${b.getDate()} ${AYLAR[b.getMonth()]} ${GUNLER[b.getDay()]}</div></div></div>
+  <div class="ust"><img class="logo" src="icons/icon-192.png" alt="GK"><div><h1>Merhaba ${esc(kisiAdi(S.user.uid))} 👋</h1><div class="alt">${b.getDate()} ${AYLAR[b.getMonth()]} ${GUNLER[b.getDay()]}</div></div></div>
+
+  <div class="hero">
+    <div class="ust-satir">
+      <div>
+        <div class="etiket">${AYLAR[b.getMonth()]} ayında harcanan</div>
+        <div class="buyuk num">${para(ayT.gider)}</div>
+        ${fark !== null ? `<span class="karsi">${fark > 0 ? '▲' : '▼'} %${Math.abs(fark).toFixed(0)} geçen aya göre</span>` : ''}
+      </div>
+      ${dilim.length ? halka(dilim, 92, 13) : ''}
+    </div>
+    ${ilk.length ? `<div class="lejant">${ilk.map(([id, v]) => `<span><i style="background:${katRenk(id)}"></i>${esc(kategori(id).ad)} ${para(v)}</span>`).join('')}</div>` : ''}
+    <div class="mini">
+      <div><span>Bugün</span><b>${para(bugun.gider)}</b></div>
+      <div><span>Gelir</span><b>${para(ayT.gelir)}</b></div>
+      <div><span>Kalan</span><b>${para(ayT.gelir - ayT.gider)}</b></div>
+    </div>
+  </div>
 
   <div class="giris">
     <input id="hizli" placeholder="Örn: 200 TL bira aldık" autocomplete="off" enterkeyhint="done">
-    <button class="mik" id="mik" aria-label="Sesli giriş">🎤</button>
+    <button class="mik" id="mik" aria-label="Sesli giriş">${IKON.mik}</button>
     <button class="ekle" id="ekle">Ekle</button>
   </div>
   <div class="onizleme" id="onizleme"></div>
 
-  <h2>${AYLAR[b.getMonth()]} özeti</h2>
-  <div class="ozet">
-    <div class="kutu genis"><div class="etiket">Ay sonu kalan</div><div class="deger ${ayT.gelir - ayT.gider < 0 ? 'gider-y' : 'gelir-y'}">${para(ayT.gelir - ayT.gider)}</div>
-      <div class="not">Gelir ${para(ayT.gelir)} · Gider ${para(ayT.gider)}</div></div>
-    <div class="kutu"><div class="etiket">Bugün</div><div class="deger gider-y">${para(bugun.gider)}</div></div>
-    <div class="kutu"><div class="etiket">Bu hafta</div><div class="deger gider-y">${para(hafta.gider)}</div></div>
-  </div>
-
   ${yak.length ? `<h2>Yaklaşan ödemeler <small>7 gün</small></h2><div class="liste">${yak.map((y) => `
-    <button class="satir" data-git="sabit"><span class="ikon">${y.tip === 'borc' ? '🏦' : '🔁'}</span>
+    <button class="satir" data-git="sabit">${katIkon(y.tip === 'borc' ? 'borc' : 'abonelik')}
       <span class="orta"><span class="baslik">${esc(y.tip === 'borc' ? y.o.banka : y.o.ad)}</span>
       <span class="detay"><span class="rozet ${y.gecti ? 'gecti' : 'uyari'}">${gunYazi(y.fark)}</span><span>${y.tarih.getDate()} ${AYLAR[y.tarih.getMonth()]}</span></span></span>
       <span class="tutar">${para(y.tip === 'borc' ? (y.o.taksit || y.o.asgari || 0) : y.o.tutar)}</span></button>`).join('')}</div>` : ''}
@@ -447,7 +495,7 @@ function kayitSheet(t, taslak) {
   const yeni = !t;
   const v = t || { tutar: taslak?.tutar ?? '', tur: taslak?.tur || 'gider', kategori: taslak?.kategori || 'diger', tarih: taslak?.tarih || bugunS(), not: taslak?.not || '', kim: S.user.uid, ham: taslak?.ham };
   const uyeler = S.hane.members || [S.user.uid];
-  const katHTML = (tur, sec) => (tur === 'gelir' ? GELIR_KATEGORI : GIDER_KATEGORI).map((c) => `<button type="button" data-kat="${c.id}" class="${c.id === sec ? 'aktif' : ''}"><b>${c.ikon}</b>${esc(c.ad)}</button>`).join('');
+  const katHTML = (tur, sec) => (tur === 'gelir' ? GELIR_KATEGORI : GIDER_KATEGORI).map((c) => `<button type="button" data-kat="${c.id}" class="${c.id === sec ? 'aktif' : ''}"><b style="background:${katRenk(c.id)}26">${c.ikon}</b>${esc(c.ad)}</button>`).join('');
   sheetAc(`
     <h3>${yeni ? 'Yeni kayıt' : 'Kaydı düzenle'}</h3>
     <form id="kf">
@@ -536,16 +584,17 @@ function raporSayfa() {
   </div>
 
   <h2>Kim ne harcadı</h2>
-  <div class="kisiler">${uyeler.map((u) => `<div class="kart" style="margin:0"><div>${u === 'ortak' ? '<span class="kisi" style="background:var(--soluk)">Ortak</span>' : kisiRozet(u)}</div>
-    <div class="deger" style="font-size:20px;font-weight:750;margin-top:6px">${para(T.kisi[u] || 0)}</div>
-    <div class="not" style="font-size:12px;color:var(--soluk)">%${T.gider ? (((T.kisi[u] || 0) / T.gider) * 100).toFixed(0) : 0}</div></div>`).join('')}</div>
+  <div class="kisiler">${uyeler.map((u) => { const y = T.gider ? ((T.kisi[u] || 0) / T.gider) * 100 : 0; return `<div class="kart kisi-kart"><div style="display:flex;justify-content:space-between;align-items:center">${kisiRozet(u)}<b style="font-size:13px;color:var(--soluk)">%${y.toFixed(0)}</b></div>
+    <div class="deger">${para(T.kisi[u] || 0)}</div><div class="yuzde"><i style="width:${y}%;background:${kisiRenk(u)}"></i></div></div>`; }).join('')}</div>
 
   ${grafik ? `<h2>Günlere göre</h2>${grafik}` : ''}
 
   <h2>Kategoriler</h2>
-  <div class="kart">${katlar.length ? katlar.map(([id, v]) => { const k = kategori(id); return `<div class="cubuk-satir"><span>${k.ikon}</span>
-    <div><div class="ad"><span>${esc(k.ad)}</span><span>%${((v / T.gider) * 100).toFixed(0)}</span></div><div class="cubuk"><i style="width:${(v / maks) * 100}%"></i></div></div>
-    <span class="t">${para(v)}</span></div>`; }).join('') : '<div class="bos">Bu dönemde harcama yok.</div>'}</div>
+  ${katlar.length ? `<div class="kart halka-kart">${halka(katlar.map(([id, v]) => ({ v, renk: katRenk(id) })), 132, 18, paraF.format(Math.round(T.gider)), '₺ gider')}
+    <div class="liste-k">${katlar.slice(0, 6).map(([id, v]) => `<div><i style="background:${katRenk(id)}"></i><span>${esc(kategori(id).ad)}</span><b>%${((v / T.gider) * 100).toFixed(0)}</b></div>`).join('')}</div></div>
+  <div class="kart">${katlar.map(([id, v]) => `<div class="cubuk-satir">${katIkon(id, 'ik')}
+    <div><div class="ad"><span>${esc(kategori(id).ad)}</span><span>%${((v / T.gider) * 100).toFixed(0)}</span></div><div class="cubuk"><i style="width:${(v / maks) * 100}%;background:${katRenk(id)}"></i></div></div>
+    <span class="t">${para(v)}</span></div>`).join('')}</div>` : '<div class="kart"><div class="bos">Bu dönemde harcama yok.</div></div>'}
 
   <h2>Kayıtlar <small>${liste.length} adet</small></h2>
   ${gunGrupla(liste)}`;
@@ -583,7 +632,7 @@ function sabitSayfa() {
   ${S.debts.length ? S.debts.map((d) => `
     <div class="kart borc">
       <div class="ust-s"><div><div class="banka">${esc(d.banka)}</div><div class="tur">${esc(BORC_TUR[d.tur] || d.tur)} ${d.sahip ? '· ' + (d.sahip === 'ortak' ? 'Ortak' : esc(kisiAdi(d.sahip))) : ''}</div>
-        <div style="margin-top:6px">${(d.kalan || 0) > 0 ? durum(d) : '<span class="rozet tamam">Bitti 🎉</span>'}</div></div>
+        <div class="vade">${(d.kalan || 0) > 0 ? durum(d) : '<span class="rozet tamam">Bitti 🎉</span>'}</div></div>
         <div><div class="kalan">${para(d.kalan)}</div><div class="tur" style="text-align:right">kalan borç</div></div></div>
       <div class="izgara">
         <div><b>${d.gun ? 'Her ayın ' + d.gun + "'i" : '—'}</b><span>Son ödeme</span></div>
@@ -593,13 +642,14 @@ function sabitSayfa() {
         ${d.faiz ? `<div><b>~${para(((d.kalan || 0) * d.faiz) / 100)}</b><span>Bu ayki faiz</span></div>` : ''}
         ${d.limit ? `<div><b>${para(d.limit)}</b><span>Limit</span></div>` : ''}
       </div>
+      ${d.baslangic > 0 ? `<div class="ilerleme"><i style="width:${Math.min(100, (1 - (d.kalan || 0) / d.baslangic) * 100)}%"></i></div><div class="ipucu" style="margin:4px 0 0">%${Math.max(0, Math.round((1 - (d.kalan || 0) / d.baslangic) * 100))} ödendi · başta ${para(d.baslangic)}</div>` : ''}
       ${d.not ? `<p class="ipucu">${esc(d.not)}</p>` : ''}
       <div class="butonlar"><button class="btn kucuk ana" data-borc-ode="${d.id}">Ödeme yaptım</button><button class="btn kucuk" data-borc-duz="${d.id}">Düzenle</button></div>
     </div>`).join('') : '<div class="liste"><div class="bos">Kredi kartı, kredi ya da başka bir borç ekle.<br>Ödeme günü yaklaşınca Ana sayfada uyarır.</div></div>'}
 
   <h2>Üyelikler <button class="ekle-btn" id="sub-ekle">+ Üyelik ekle</button></h2>
   <div class="liste">${S.subs.length ? S.subs.map((s) => `
-    <button class="satir" data-sub="${s.id}" style="${s.aktif === false ? 'opacity:.5' : ''}"><span class="ikon">🔁</span>
+    <button class="satir" data-sub="${s.id}" style="${s.aktif === false ? 'opacity:.5' : ''}">${katIkon('abonelik')}
       <span class="orta"><span class="baslik">${esc(s.ad)}</span><span class="detay">${s.aktif === false ? '<span>Durduruldu</span>' : durum(s)}<span>Her ayın ${s.gun}'i</span>${s.sahip ? (s.sahip === 'ortak' ? '<span>Ortak</span>' : kisiRozet(s.sahip)) : ''}</span></span>
       <span class="tutar">${para(s.tutar)}</span></button>`).join('') : '<div class="bos">Netflix, Spotify, spor salonu…</div>'}</div>`;
 }
@@ -651,7 +701,7 @@ function borcSheet(d) {
         taksit: sayi(f.get('taksit')) || null, asgari: sayi(f.get('asgari')) || null, faiz: sayi(f.get('faiz')) || null,
         kalanTaksit: parseInt(f.get('kalanTaksit'), 10) || null, limit: sayi(f.get('limit')) || null, not: f.get('not').trim(),
       };
-      if (yeni) yaz(addDoc(kol('debts'), { ...veri, odenenAylar: [], ekleyen: S.user.uid, zaman: serverTimestamp() }));
+      if (yeni) yaz(addDoc(kol('debts'), { ...veri, baslangic: veri.kalan, odenenAylar: [], ekleyen: S.user.uid, zaman: serverTimestamp() }));
       else yaz(setDoc(doc(kol('debts'), d.id), veri, { merge: true }));
       sheetKapat(); toast('Kaydedildi');
     };
