@@ -268,3 +268,28 @@ label.alan > span { display: block; font-size: 13px; font-weight: 700; color: va
 #tarih-sec { width: 100%; height: 46px; margin-top: 10px; padding: 0 12px; border-radius: 14px; border: 1px solid var(--cizgi); background: var(--kart2); font-size: 16px; }
 .buyuk-btn { height: 54px; font-size: 17px; margin-top: 6px; border-radius: 16px; }
 .secim-liste .ikon { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; font-size: 21px; flex: none; }
+
+/* Sesli giriş */
+.dalga { display: inline-flex; gap: 3px; align-items: center; height: 18px; }
+.dalga i { width: 4px; height: 100%; border-radius: 4px; background: var(--gider); animation: dalga 0.9s ease-in-out infinite; }
+.dalga i:nth-child(2) { animation-delay: .1s; } .dalga i:nth-child(3) { animation-delay: .2s; } .dalga i:nth-child(4) { animation-delay: .3s; } .dalga i:nth-child(5) { animation-delay: .4s; }
+@keyframes dalga { 0%, 100% { transform: scaleY(.3); } 50% { transform: scaleY(1); } }
+.yukleniyor-nokta { font-weight: 700; color: var(--ana); }
+.yukleniyor-nokta::after { content: '…'; animation: nokta 1s steps(3) infinite; display: inline-block; width: 1em; overflow: hidden; vertical-align: bottom; }
+@keyframes nokta { from { width: 0; } to { width: 1em; } }
+
+.yan-yana > :only-child { grid-column: 1 / -1; }
+/* Tutar adımı (sade) */
+.tutar-baslik { display: flex; align-items: center; gap: 12px; justify-content: center; }
+.tutar-baslik .buyuk-ikon { width: 48px; height: 48px; font-size: 24px; border-radius: 15px; }
+.tutar-baslik b { font-size: 20px; }
+.tutar-kutu { display: flex; align-items: center; gap: 8px; margin-top: 16px; padding: 0 18px; height: 76px; border-radius: 20px;
+  background: var(--kart2); border: 2.5px solid var(--ana); box-shadow: 0 0 0 5px var(--ana-acik); cursor: text; }
+.tutar-kutu input { flex: 1; min-width: 0; width: 100%; border: 0; outline: 0; background: transparent; font-size: 36px; font-weight: 800;
+  letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: var(--yazi); text-align: left; padding: 0; }
+.tutar-kutu input::placeholder { font-size: 22px; font-weight: 700; color: var(--soluk); opacity: .7; letter-spacing: 0; }
+.tutar-kutu span { font-size: 30px; font-weight: 800; color: var(--ana); }
+.tutar-kart .son-fiyat { display: inline-block; margin-top: 12px; padding: 7px 12px; border-radius: 12px; background: var(--ana-acik); }
+.ek-secenek { display: flex; gap: 8px; justify-content: center; margin-top: 12px; }
+.ek-secenek button { padding: 9px 14px; border-radius: 12px; background: var(--kart); border: 1px solid var(--cizgi); font-weight: 700; font-size: 14px; color: var(--soluk); }
+.ek-not { width: 100%; height: 48px; margin-top: 10px; padding: 0 12px; border-radius: 14px; border: 1px solid var(--cizgi); background: var(--kart2); font-size: 16px; }
