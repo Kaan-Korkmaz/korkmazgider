@@ -10,7 +10,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, AKIS, grupBul, kategoriAyarUygula, kategoriAyarKopya } from './parser.js';
 
-const SURUM = '2.8.2';
+const SURUM = '2.8.3';
 
 // ---------- Tema (gece modu) ----------
 function temaAl() { try { return localStorage.getItem('kg-tema') || 'otomatik'; } catch { return 'otomatik'; } }
@@ -927,7 +927,7 @@ function ekleSayfa() {
       <div class="tutar-kutu"><input id="tutar" type="text" inputmode="decimal" placeholder="Kaç para?" autocomplete="off" enterkeyhint="done" value="${A.sabit ? esc(sayiAlan(S.hane.sabitTutar?.[E.kat] || A.sabit)) : ''}"><button type="button" id="pb" class="pb" aria-label="Para birimi">₺</button></div>
       <div id="kur-bilgi" class="kur-bilgi gizli"></div>
       <input id="ek-not" class="ek-not" placeholder="${esc(A.not || 'Not (isteğe bağlı)')}" autocomplete="off">
-      <div class="odeme-baslik">${gelir ? 'Nereye yattı?' : 'Nasıl ödendi?'}</div><div id="e-odeme">${odemeSecim(S.hane.sonOdeme?.[E.kat] && (A.sabit || gelir) ? S.hane.sonOdeme[E.kat] : null, { gelir })}</div>
+      <div class="odeme-baslik">${gelir ? 'Nereye yattı?' : 'Nasıl ödendi?'}</div><div id="e-odeme">${odemeSecim(S.hane.sonOdeme?.[E.kat] && (A.sabit || gelir) && !A.kisiler ? S.hane.sonOdeme[E.kat] : null, { gelir })}</div>
       ${gelir ? '' : `<div id="e-taksit" class="gizli"><div class="odeme-baslik">Taksit</div><div class="taksit-secim">${[1, 2, 3, 4, 6, 9, 12].map((n) => `<button type="button" data-taksit="${n}" class="${n === 1 ? 'secili' : ''}">${n === 1 ? 'Tek Çekim' : n}</button>`).join('')}</div></div>`}
       <button class="btn ana tam buyuk-btn" id="kaydet">${gelir ? 'Geliri Kaydet' : 'Kaydet'}</button>
       <div class="ek-secenek"><button type="button" id="gun-btn">📅 <span id="gun-yazi">Bugün</span></button></div>
@@ -1008,6 +1008,12 @@ function baglaEkle() {
     secim = b.dataset.sec; isaretle('data-sec', secim);
     baska?.classList.add('gizli');
     tutarAc(true);
+    // Maaş: kişinin maaşının yattığı hesap otomatik seçilir
+    if (A.kisiler) {
+      const hesap = S.hane.maasHesap?.[secim];
+      const hb = hesap && app.querySelector(`#e-odeme [data-odeme="${hesap}"]`);
+      if (hb && !hb.classList.contains('secili')) hb.click();
+    }
   }));
   const yaziBagla = (el) => {
     if (!el) return;
@@ -1076,7 +1082,8 @@ function baglaEkle() {
       tarih, kim: kimUid, ekleyen: S.user.uid, zaman: serverTimestamp(), ...(A.kim && kim ? { kimle: kim } : {}), ...doviz, ...(odeme ? { odeme } : {}), ...(taksit > 1 && !grup?.gelir ? { taksit } : {}) };
     const ref = doc(kol('tx'));
     yaz(setDoc(ref, veri)); odemeEtki(veri, 1);
-    if (grup?.gelir && odeme) yaz(updateDoc(hRef(), { [`sonOdeme.${E.kat}`]: odeme })); // maaş hep aynı hesaba
+    if (A.kisiler && secim && odeme?.tip === 'kart') yaz(updateDoc(hRef(), { [`maasHesap.${secim}`]: odeme.kartId })); // kişinin maaş hesabını hatırla
+    else if (grup?.gelir && odeme) yaz(updateDoc(hRef(), { [`sonOdeme.${E.kat}`]: odeme }));
     if (A.sabit && pb === 'TRY') { // Su: tutarı ve kartı bir dahaki sefere hatırla
       const g = {};
       if (miktar !== (S.hane.sabitTutar?.[E.kat] || A.sabit)) g[`sabitTutar.${E.kat}`] = miktar;
