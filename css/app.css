@@ -619,3 +619,5 @@ body.kayitta .yazar-mik { animation: nabiz 1.1s ease-in-out infinite; }
 .taksit-secim button.secili { background: var(--ana); border-color: var(--ana); color: #fff; }
 .uye-mini small { color: var(--soluk); font-weight: 600; font-size: 11.5px; }
 .uye-mini .kart-mini { flex: none !important; width: 44px !important; min-width: 44px; }
+.odeme-kisi { font-size: 12px; font-weight: 800; color: var(--soluk); margin: 2px 2px 2px; text-transform: uppercase; letter-spacing: .04em; }
+.odeme-grup .odeme-secim { padding-bottom: 6px; }

@@ -10,7 +10,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, AKIS, grupBul, kategoriAyarUygula, kategoriAyarKopya } from './parser.js';
 
-const SURUM = '2.8.0';
+const SURUM = '2.8.1';
 
 // ---------- Tema (gece modu) ----------
 function temaAl() { try { return localStorage.getItem('kg-tema') || 'otomatik'; } catch { return 'otomatik'; } }
@@ -820,9 +820,15 @@ function kartMini(d, cls = '') {
 function odemeSecim(sec, secenek = {}) {
   const id = sec?.tip === 'kart' ? sec.kartId : sec?.tip === 'nakit' ? 'nakit' : null;
   const kartlar = odemeKartlari().filter((d) => !(secenek.gelir && d.tur === 'kart') && d.id !== secenek.haric);
-  return `<div class="odeme-secim">
-    <button type="button" data-odeme="nakit" class="nakit ${id === 'nakit' ? 'secili' : ''}"><span class="kart-mini nakit-mini"><b>💵 Nakit</b></span></button>
-    ${kartlar.map((d) => `<button type="button" data-odeme="${d.id}" class="${id === d.id ? 'secili' : ''}">${kartMini(d)}</button>`).join('')}
+  // Kişiye göre satırlar: önce bu telefonun sahibi (Nakit ile), altında eşinin kartları
+  const uyeler = [S.user.uid, ...(S.hane.members || []).filter((u) => u !== S.user.uid)];
+  const btn = (d) => `<button type="button" data-odeme="${d.id}" class="${id === d.id ? 'secili' : ''}">${kartMini(d)}</button>`;
+  const satirlar = uyeler.map((u) => [kisiAdi(u), kartlar.filter((d) => kartSahip(d) === u)]);
+  const sahipsiz = kartlar.filter((d) => !uyeler.includes(kartSahip(d)));
+  if (sahipsiz.length) satirlar.push(['Diğer', sahipsiz]);
+  return `<div class="odeme-grup">${satirlar.map(([ad, l], i) => (i === 0 || l.length) ? `
+    <div class="odeme-kisi">${esc(ad)}</div>
+    <div class="odeme-secim">${i === 0 ? `<button type="button" data-odeme="nakit" class="nakit ${id === 'nakit' ? 'secili' : ''}"><span class="kart-mini nakit-mini"><b>💵 Nakit</b></span></button>` : ''}${l.map(btn).join('')}</div>` : '').join('')}
   </div>`;
 }
 function odemeBagla(kok, al) {
