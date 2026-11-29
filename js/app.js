@@ -10,7 +10,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, grupBul, kategoriAyarUygula, kategoriAyarKopya } from './parser.js';
 
-const SURUM = '1.9.3';
+const SURUM = '1.9.4';
 
 // ---------- Firebase ----------
 const fb = initializeApp(firebaseConfig);
@@ -462,7 +462,7 @@ function menu() {
   return `<nav class="menu">${m.map(([id, ad]) => id === 'ana'
     ? `<button data-sekme="ana" class="menu-ev ${S.sekme === 'ana' ? 'aktif' : ''}" aria-label="Ana Sayfa"><span>${IKON.ev}</span>${ad}</button>`
     : `<button data-sekme="${id}" class="${S.sekme === id ? 'aktif' : ''}">${IKON[id]}${ad}</button>`).join('')}</nav>
-  ${S.sekme === 'ana' && S.ekle.adim === 'grup' ? '' : `<button class="yuzen-mik" id="menu-mik" aria-label="Basılı tut ve konuş">${IKON.mik}</button>`}`;
+`;
 }
 function baglaGenel() {
   app.querySelectorAll('[data-sekme]').forEach((b) => (b.onclick = () => { if (b.dataset.sekme === 'ana') S.ekle = { adim: 'grup' }; S.sekme = b.dataset.sekme; ciz(); window.scrollTo(0, 0); }));
