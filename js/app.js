@@ -10,7 +10,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, AKIS, grupBul, kategoriAyarUygula, kategoriAyarKopya } from './parser.js';
 
-const SURUM = '2.8.1';
+const SURUM = '2.8.2';
 
 // ---------- Tema (gece modu) ----------
 function temaAl() { try { return localStorage.getItem('kg-tema') || 'otomatik'; } catch { return 'otomatik'; } }
@@ -820,8 +820,8 @@ function kartMini(d, cls = '') {
 function odemeSecim(sec, secenek = {}) {
   const id = sec?.tip === 'kart' ? sec.kartId : sec?.tip === 'nakit' ? 'nakit' : null;
   const kartlar = odemeKartlari().filter((d) => !(secenek.gelir && d.tur === 'kart') && d.id !== secenek.haric);
-  // Kişiye göre satırlar: önce bu telefonun sahibi (Nakit ile), altında eşinin kartları
-  const uyeler = [S.user.uid, ...(S.hane.members || []).filter((u) => u !== S.user.uid)];
+  // Kişiye göre satırlar: her telefonda aynı sıra — Kaan'ın kartları (Nakit ile) üstte, Gülo'nunkiler altta
+  const uyeler = [...(S.hane.members || [])];
   const btn = (d) => `<button type="button" data-odeme="${d.id}" class="${id === d.id ? 'secili' : ''}">${kartMini(d)}</button>`;
   const satirlar = uyeler.map((u) => [kisiAdi(u), kartlar.filter((d) => kartSahip(d) === u)]);
   const sahipsiz = kartlar.filter((d) => !uyeler.includes(kartSahip(d)));
