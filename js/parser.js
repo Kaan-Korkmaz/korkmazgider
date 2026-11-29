@@ -12,6 +12,7 @@ export const GIDER_KATEGORI = [
   { id: 'oyun', ad: 'Oyun', ikon: '🎮', k: ['oyun', 'oyunu', 'steam', 'playstation', 'ps5', 'ps4', 'ps plus', 'psn', 'epic games', 'xbox'] },
   { id: 'evcil', ad: 'ACO', ikon: '🐾', k: ['aco', 'mama', 'veteriner', 'kedi', 'köpek', 'kum'] },
   { id: 'abonelik', ad: 'Üyelik/Abonelik', ikon: '🔁', k: ['netflix', 'spotify', 'youtube premium', 'disney', 'exxen', 'blutv', 'amazon prime', 'icloud', 'abonelik', 'üyelik', 'spor salonu'] },
+  { id: 'faiz', ad: 'Faiz & Ücret', ikon: '📉', k: ['faiz', 'kart aidatı', 'gecikme', 'masraf'] },
   { id: 'borc', ad: 'Borç/Kart Ödemesi', ikon: '🏦', k: ['kart ödemesi', 'kredi kartı', 'kredi ödemesi', 'taksit', 'borç ödedik', 'borç ödedim', 'ekstre'] },
   // Eski kayıtlar için (ana sayfada görünmez; yeni yazılanlar Extralar'a gider)
   { id: 'saglik', ad: 'Sağlık', ikon: '💊', k: [] },
@@ -178,7 +179,7 @@ export function kategori(id) {
 export const KAT_RENK = {
   market: '#22b573', sigara: '#8d8d9b', alkol: '#f4a62a', yemek: '#ff7a45', fatura: '#f5c518', kira: '#4f46e5',
   ulasim: '#2f8cff', saglik: '#ff5d8f', giyim: '#d946ef', ev: '#a8794e', bakim: '#ff8fd0', eglence: '#00c2c7',
-  teknoloji: '#5b6cff', hediye: '#ff4d6d', evcil: '#b9905a', abonelik: '#9a5cff', borc: '#e5484d', diger: '#e0a100', su: '#0ea5e9', oyun: '#3b82f6', youtube: '#ff3b30',
+  teknoloji: '#5b6cff', hediye: '#ff4d6d', evcil: '#b9905a', abonelik: '#9a5cff', borc: '#e5484d', diger: '#e0a100', faiz: '#b4233c', su: '#0ea5e9', oyun: '#3b82f6', youtube: '#ff3b30',
   maas: '#14b06a', ek: '#2fbf8f', kira_g: '#3ac0a0', iade: '#5ad1c9', diger_g: '#7cc4a0',
 };
 export const katRenk = (id) => KAT_RENK[id] || '#9aa0b4';
