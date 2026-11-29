@@ -10,7 +10,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, grupBul, kategoriAyarUygula, kategoriAyarKopya } from './parser.js';
 
-const SURUM = '1.9.4';
+const SURUM = '1.9.5';
 
 // ---------- Firebase ----------
 const fb = initializeApp(firebaseConfig);
@@ -1335,14 +1335,16 @@ function baglaAyar() {
 // Yayındaki sürümü okur; farklıysa önbelleği temizleyip yeniden yükler (veriler Firebase'de, silinmez).
 async function yayindakiSurum() {
   try {
-    const t = await (await fetch('js/app.js?k=' + Date.now(), { cache: 'no-store' })).text();
+    const t = await (await fetch('js/app.js?k=' + Date.now(), { cache: 'reload' })).text();
     return (t.match(/const SURUM = '([^']+)'/) || [])[1] || null;
   } catch { return null; }
 }
 async function guncelle(elle = false) {
-  if (elle) toast('Güncelleniyor…', null, null, 4000);
+  if (elle) toast('Kontrol ediliyor…', null, null, 4000);
   const yeni = await yayindakiSurum();
   if (!elle && (!yeni || yeni === SURUM)) return;
+  if (elle && yeni === SURUM) { toast(`Zaten en güncel sürüm (v${SURUM}) ✓`); return; }
+  if (elle) toast(`v${yeni} yükleniyor…`, null, null, 4000);
   if (!elle) {
     const inp = $('#hizli');
     if (!$('#sheet').hidden || (inp && inp.value) || KAYIT) { toast(`Yeni sürüm var (v${yeni})`, 'Güncelle', () => guncelle(true), 8000); return; }

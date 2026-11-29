@@ -1,6 +1,6 @@
 // Uygulama dosyalarını önbelleğe alır (çevrimdışı açılış). Veriler burada DEĞİL, Firebase'de.
 // Her güncellemede SURUM'ü artır; telefon açılışta yeni sürümü alır.
-const SURUM = 'kg-v21';
+const SURUM = 'kg-v22';
 const DOSYALAR = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/parser.js', 'js/ses.js', 'js/firebase-config.js',
   'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
@@ -22,8 +22,8 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (url.origin !== location.origin) return;
-  // Kendi dosyalarımız: önce ağ (hep güncel sürüm), ağ yoksa önbellek.
-  e.respondWith(fetch(r, { cache: 'no-cache' })
+  // Kendi dosyalarımız: önce ağ (tarayıcı önbelleğini atlayarak, hep güncel sürüm), ağ yoksa önbellek.
+  e.respondWith(fetch(r, { cache: 'reload' })
     .then((res) => { const cp = res.clone(); caches.open(SURUM).then((c) => c.put(r, cp)); return res; })
     .catch(() => caches.match(r, { ignoreSearch: true })));
 });
