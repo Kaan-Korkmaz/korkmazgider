@@ -10,7 +10,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, grupBul, kategoriAyarUygula, kategoriAyarKopya } from './parser.js';
 
-const SURUM = '1.9.5';
+const SURUM = '1.9.6';
 
 // ---------- Firebase ----------
 const fb = initializeApp(firebaseConfig);
@@ -855,20 +855,42 @@ function kayitSheet(t, taslak) {
       <div class="tur-sec"><button type="button" data-tur="gider" class="gider ${v.tur === 'gider' ? 'aktif' : ''}">Gider</button><button type="button" data-tur="gelir" class="gelir ${v.tur === 'gelir' ? 'aktif' : ''}">Gelir</button></div>
       <label class="alan"><span>Tutar (₺)</span><input name="tutar" inputmode="decimal" required value="${esc(sayiAlan(v.tutar))}" placeholder="0"></label>
       <div class="kat-izgara" id="katlar">${katHTML(v.tur, v.kategori)}</div>
-      <label class="alan"><span>Açıklama</span><input name="not" value="${esc(v.not)}" placeholder="Örn: Bira"></label>
+      <label class="alan"><span>Neler Aldın? <small style="font-weight:500">(İsteğe Bağlı, Birden Fazla Seçilebilir)</small></span></label>
+      <div class="icerik-cipler" id="d-icerik"></div>
+      <div class="giris" style="margin:10px 0 12px"><input id="d-ozel" placeholder="Listede yoksa yaz, örn: Ekmek" autocomplete="off" enterkeyhint="done"><button type="button" class="ekle" id="d-ozel-ekle">Ekle</button></div>
+      <label class="alan"><span>Not</span><input name="not" value="${esc(notAyir(v))}" placeholder="İsteğe bağlı"></label>
       <label class="alan"><span>Tarih</span><input name="tarih" type="date" required value="${esc(v.tarih)}"></label>
       ${v.ham ? `<p class="ipucu">Söylenen: “${esc(v.ham)}”</p>` : ''}
       <button class="btn ana tam" type="submit">${yeni ? 'Kaydet' : 'Güncelle'}</button>
       ${yeni ? '' : '<button class="btn tehlike tam" type="button" id="sil" style="margin-top:8px">Sil</button>'}
     </form>`, (sh) => {
     let tur = v.tur, kat = v.kategori;
-    const katBagla = () => sh.querySelectorAll('[data-kat]').forEach((b) => (b.onclick = () => { kat = b.dataset.kat; sh.querySelectorAll('[data-kat]').forEach((x) => x.classList.toggle('aktif', x === b)); }));
+    let secili = icerikAyir(v);
+    const cipleriCiz = () => {
+      const liste = [...new Set([...(URUNLER[kat] || []), ...secili])];
+      $('#d-icerik', sh).innerHTML = liste.map((u) => `<button type="button" data-dicerik="${esc(u)}" class="${secili.includes(u) ? 'secili' : ''}" style="--r:${katRenk(kat)}">${esc(u)}</button>`).join('') || '<span class="ipucu" style="margin:0">Bu kategoride hazır ürün yok, aşağıdan yazabilirsin</span>';
+      sh.querySelectorAll('[data-dicerik]').forEach((b) => (b.onclick = () => {
+        const u = b.dataset.dicerik;
+        secili = secili.includes(u) ? secili.filter((x) => x !== u) : [...secili, u];
+        b.classList.toggle('secili', secili.includes(u));
+      }));
+    };
+    cipleriCiz();
+    const ozelEkle = () => {
+      const v0 = $('#d-ozel', sh).value.trim(); if (!v0) return;
+      const u = v0.charAt(0).toLocaleUpperCase('tr-TR') + v0.slice(1);
+      if (!secili.includes(u)) secili.push(u);
+      $('#d-ozel', sh).value = ''; cipleriCiz();
+    };
+    $('#d-ozel-ekle', sh).onclick = ozelEkle;
+    $('#d-ozel', sh).onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); ozelEkle(); } };
+    const katBagla = () => sh.querySelectorAll('[data-kat]').forEach((b) => (b.onclick = () => { kat = b.dataset.kat; sh.querySelectorAll('[data-kat]').forEach((x) => x.classList.toggle('aktif', x === b)); secili = secili.filter((u) => !(URUNLER[v.kategori] || []).includes(u) || (URUNLER[kat] || []).includes(u)); cipleriCiz(); }));
     katBagla();
     sh.querySelectorAll('[data-tur]').forEach((b) => (b.onclick = () => {
       tur = b.dataset.tur;
       sh.querySelectorAll('[data-tur]').forEach((x) => x.classList.toggle('aktif', x === b));
       kat = tur === 'gelir' ? 'diger_g' : 'diger';
-      $('#katlar', sh).innerHTML = katHTML(tur, kat); katBagla();
+      $('#katlar', sh).innerHTML = katHTML(tur, kat); katBagla(); secili = []; cipleriCiz();
     }));
     if (yeni && !v.tutar) setTimeout(() => sh.querySelector('[name=tutar]').focus(), 250);
     $('#kf', sh).onsubmit = (e) => {
@@ -876,7 +898,10 @@ function kayitSheet(t, taslak) {
       const f = new FormData(e.target);
       const tutar = sayi(f.get('tutar'));
       if (!(tutar > 0)) { toast('Tutar gir'); return; }
-      const veri = { tutar, tur, kategori: kat, tarih: f.get('tarih'), not: f.get('not').trim(), kim: v.kim || S.user.uid };
+      const notu = f.get('not').trim();
+      const urun = secili.length ? secili.join(', ') : '';
+      const veri = { tutar, tur, kategori: kat, tarih: f.get('tarih'), urun: urun || kategori(kat).ad, icerik: secili,
+        not: urun && notu ? `${urun} · ${notu}` : (urun || notu || kategori(kat).ad), kim: v.kim || S.user.uid };
       if (yeni) yaz(addDoc(kol('tx'), { ...veri, ham: v.ham || '', ekleyen: S.user.uid, zaman: serverTimestamp() }));
       else yaz(setDoc(doc(kol('tx'), t.id), { ...veri, duzenleyen: S.user.uid, duzenleme: serverTimestamp() }, { merge: true }));
       sheetKapat(); toast(yeni ? 'Kaydedildi' : 'Güncellendi');
@@ -888,6 +913,20 @@ function kayitSheet(t, taslak) {
       toast('Silindi', 'Geri Al', () => yaz(setDoc(doc(kol('tx'), t.id), yedek)), 3000);
     });
   });
+}
+
+// Kayıttaki ürünleri (içerik) ve serbest notu ayırır (eski kayıtlarla uyumlu)
+function icerikAyir(t) {
+  if (Array.isArray(t.icerik)) return [...t.icerik];
+  const kAd = kategori(t.kategori).ad;
+  if (t.urun && t.urun !== kAd) return String(t.urun).split(', ').filter(Boolean);
+  return [];
+}
+function notAyir(t) {
+  const n = t.not || '', u = t.urun || '';
+  if (u && n.startsWith(u + ' · ')) return n.slice(u.length + 3);
+  if (!n || n === u || n === kategori(t.kategori).ad) return '';
+  return icerikAyir(t).length ? '' : n;
 }
 
 // ----- Rapor -----
