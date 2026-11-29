@@ -414,3 +414,6 @@ body.klavye-acik .menu, body.klavye-acik .yuzen-mik { display: none; }
 .sayfa:has(.yazar) { padding-bottom: calc(180px + env(safe-area-inset-bottom)); }
 .dinle-katman { bottom: calc(var(--menu-h) + 110px); }
 body.klavye-acik .yazar { bottom: var(--klavye); }
+
+/* Kayıt sırasında mikrofon nabız atar */
+body.kayitta .yazar-mik { animation: nabiz 1.1s ease-in-out infinite; }

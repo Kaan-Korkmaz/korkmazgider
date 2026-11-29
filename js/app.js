@@ -10,7 +10,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, grupBul, kategoriAyarUygula, kategoriAyarKopya } from './parser.js';
 
-const SURUM = '1.9.6';
+const SURUM = '1.9.7';
 
 // ---------- Firebase ----------
 const fb = initializeApp(firebaseConfig);
@@ -600,7 +600,7 @@ function anaSayfa() {
   <div class="yazar" id="yazar">
     <div class="onizleme" id="onizleme"></div>
     <div class="yazar-kutu">
-      <button class="yazar-mik" id="yazar-mik" aria-label="Basılı tut ve konuş">${IKON.mik}</button>
+      <button class="yazar-mik" id="yazar-mik" aria-label="Sesle ekle">${IKON.mik}</button>
       <input id="hizli" placeholder="Yaz: 200 TL bira aldık" autocomplete="off" enterkeyhint="send">
       <button class="yazar-gonder" id="ekle" aria-label="Ekle">${IKON.gonder}</button>
     </div>
@@ -637,7 +637,7 @@ function baglaAna(eskiYazi, odak) {
     inp.blur();
     toast(`${para(r.tutar)} · ${kategori(r.kategori).ad} eklendi`, 'Düzenle', () => kayitSheet({ id: ref.id, ...veri }), 3500);
   };
-  $('#ekle').onclick = gonder;
+  $('#ekle').onclick = () => { if (BASILI || KAYIT) mikBirak(); else gonder(); };
   inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); gonder(); } };
 }
 
@@ -654,7 +654,8 @@ function dinleGoster(metin, mod = 'dinle') {
 function mikBagla(btn) {
   if (!btn) return;
   btn.addEventListener('contextmenu', (e) => e.preventDefault());
-  btn.addEventListener('pointerdown', (e) => { e.preventDefault(); mikBas(); });
+  // Bas-başlat / tekrar bas-gönder
+  btn.addEventListener('click', (e) => { e.preventDefault(); if (BASILI || KAYIT) mikBirak(); else mikBas(); });
 }
 async function mikBas() {
   if (KAYIT || BASILI) return;
@@ -662,28 +663,26 @@ async function mikBas() {
   if (!SES) { sesYukle(); toast('Ses hazırlanıyor, tekrar dene'); return; }
   if (!navigator.mediaDevices?.getUserMedia) { toast('Bu cihazda mikrofon desteklenmiyor'); return; }
   BASILI = true;
-  document.addEventListener('pointerup', mikBirak);
-  document.addEventListener('pointercancel', mikBirak);
-  dinleGoster('Dinliyorum… bırakınca eklenecek');
+  dinleGoster('Dinliyorum… bitince 🎤 ya da ↑ bas');
+  $('#ekle')?.classList.add('dolu');
   try {
     const k = await SES.kayitBaslat();
-    if (!BASILI) { k.iptal(); dinleGoster(''); toast('Mikrofon hazır. Şimdi basılı tutup konuş', null, null, 3500); return; }
+    if (!BASILI) { k.iptal(); dinleGoster(''); return; }
     KAYIT = k;
-    kayitZaman = setTimeout(mikBirak, 20000);
+    kayitZaman = setTimeout(mikBirak, 30000);
   } catch (e) {
     BASILI = false; dinleGoster('');
     toast(e.name === 'NotAllowedError' ? 'Mikrofon izni verilmedi. Ayarlar → Safari → Mikrofon' : 'Mikrofon açılamadı: ' + (e.message || e.name), null, null, 5000);
   }
 }
 async function mikBirak() {
-  document.removeEventListener('pointerup', mikBirak);
-  document.removeEventListener('pointercancel', mikBirak);
   if (!BASILI) return;
+  const inp0 = $('#hizli'); $('#ekle')?.classList.toggle('dolu', !!inp0?.value.trim());
   BASILI = false; clearTimeout(kayitZaman);
   const k = KAYIT; KAYIT = null;
   if (!k) return; // mikrofon henüz açılmadan bırakıldı (yukarıda ele alınıyor)
   const { veri, saniye } = await k.durdur();
-  if (saniye < 0.7) { dinleGoster(''); toast('Basılı tutarak konuş, bitince bırak'); return; }
+  if (saniye < 0.7) { dinleGoster(''); toast('Çok kısa: 🎤 bas, konuş, sonra tekrar bas'); return; }
   dinleGoster('Anlıyorum', 'anla');
   try {
     const kategoriler = [...GIDER_KATEGORI, ...GELIR_KATEGORI].map((c) => `${c.id} (${c.ad})`).join(', ');
