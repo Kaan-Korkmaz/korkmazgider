@@ -683,3 +683,17 @@ body.kayitta .yazar-mik { animation: nabiz 1.1s ease-in-out infinite; }
 .on-lejant { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; font-weight: 600; color: var(--soluk); margin: 0 0 8px; }
 .on-lejant span { display: inline-flex; align-items: center; gap: 4px; }
 .on-lejant .on-ok { width: 20px; height: 20px; font-size: 12px; }
+
+.aktar-btn { margin: 8px 4px 4px; width: calc(100% - 8px); display: flex; flex-direction: column; align-items: center; gap: 2px; font-weight: 800; }
+.aktar-btn small { color: var(--soluk); font-size: 11px; font-weight: 600; }
+.tr-form { padding: 14px 12px; }
+.tr-rotalar { display: grid; gap: 8px; margin-bottom: 14px; }
+.tr-rotalar button { display: flex; align-items: center; gap: 8px; padding: 11px 12px; border-radius: 14px; background: var(--kart); border: 1px solid var(--cizgi); font-weight: 700; font-size: 14px; text-align: left; }
+.tr-rotalar button span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tr-rotalar button i { font-style: normal; color: #5b4bd6; font-weight: 800; }
+.tr-fatura { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.tr-fatura button { padding: 8px 12px; border-radius: 999px; border: 1px solid var(--cizgi); background: var(--kart); font-weight: 700; font-size: 13px; }
+.tr-fatura button.secili { background: #5b4bd6; border-color: #5b4bd6; color: #fff; }
+.tr-ozet { min-height: 20px; margin: 10px 0; padding: 0 2px; font-size: 13px; font-weight: 700; color: #5b4bd6; }
+.tr-ozet:empty { margin: 4px 0; }
+.tr-iki { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
