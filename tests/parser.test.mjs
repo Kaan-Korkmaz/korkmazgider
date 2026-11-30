@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cumleCoz } from '../js/parser.js';
+import { cumleCoz, urunTekille } from '../js/parser.js';
 
 const B = new Date(2026, 10, 29);
 const c = (s) => cumleCoz(s, B);
@@ -49,4 +49,10 @@ test('not metni', () => {
   assert.equal(c("500 TL'lik market alışverişi").not, 'Market alışverişi');
   assert.equal(c('extra uzay 1000').not, 'Uzay');
   assert.equal(c('oyun aldım gta oyunu 2000 tl').not, 'Gta');
+});
+
+test('alışveriş listesi tekrarları', () => {
+  assert.deepEqual(urunTekille(['Süt', 'Ekmek', 'süt', 'Süt 1 L', "Yumurta (30'lu)", 'Yumurta']), ['Süt 1 L', 'Ekmek', "Yumurta (30'lu)"]);
+  assert.deepEqual(urunTekille(['Süt', 'Peynir', 'Domates 1 kg'], ['süt', 'Domates']), ['Peynir']);
+  assert.deepEqual(urunTekille(['Süt.', 'SÜT', 'Ayran']), ['Süt.', 'Ayran']);
 });

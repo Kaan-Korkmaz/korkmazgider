@@ -8,9 +8,9 @@ import {
   deleteDoc, addDoc, collection, onSnapshot, serverTimestamp, arrayUnion, arrayRemove, increment, deleteField, runTransaction,
 } from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js';
-import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, AKIS, grupBul, kategoriAyarUygula, kategoriAyarKopya } from './parser.js';
+import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, AKIS, grupBul, kategoriAyarUygula, kategoriAyarKopya, urunAnahtar, urunTekille } from './parser.js';
 
-const SURUM = '2.9.1';
+const SURUM = '2.9.2';
 
 // ---------- Tema (gece modu) ----------
 function temaAl() { try { return localStorage.getItem('kg-tema') || 'otomatik'; } catch { return 'otomatik'; } }
@@ -1125,6 +1125,8 @@ function baglaNotlar() {
       const v0 = inp.value.trim(); if (!v0) return;
       const ad = v0.charAt(0).toLocaleUpperCase('tr-TR') + v0.slice(1);
       inp.value = '';
+      const k = urunAnahtar(ad);
+      if ((S.hane.alisveris || []).some((x) => !x.alindi && urunAnahtar(x.ad) === k)) { toast(`${ad} zaten listede`); setTimeout(() => $('#al-yeni')?.focus(), 30); return; }
       kaydet('alisveris', [...(S.hane.alisveris || []), { id: yeniId(), ad, alindi: false, zaman: Date.now(), ekleyen: S.user.uid }]);
       setTimeout(() => $('#al-yeni')?.focus(), 30);
     };
@@ -1143,12 +1145,14 @@ function baglaNotlar() {
         const gorsel = await gorselKucult(dosya);
         for (let i = 0; !SES && i < 30; i++) await new Promise((r2) => setTimeout(r2, 200));
         if (!SES) throw new Error('modül yüklenemedi');
-        const urunler = await SES.gorseldenListe({ anahtar: S.hane.geminiAnahtar, gorsel });
+        const ham = await SES.gorseldenListe({ anahtar: S.hane.geminiAnahtar, gorsel });
         dinleGoster('');
-        if (!urunler.length) { toast('Fotoğrafta ürün bulamadım, daha net çekip tekrar dene', null, null, 4000); return; }
+        if (!ham.length) { toast('Fotoğrafta ürün bulamadım, daha net çekip tekrar dene', null, null, 4000); return; }
+        const acik = (S.hane.alisveris || []).filter((x) => !x.alindi).map((x) => x.ad);
+        const urunler = urunTekille(ham, acik);
+        if (!urunler.length) { toast('Fotoğraftaki ürünlerin hepsi zaten listede', null, null, 4000); return; }
         listeOnay(urunler, (secilen) => {
-          const var_ = new Set((S.hane.alisveris || []).filter((x) => !x.alindi).map((x) => x.ad.toLocaleLowerCase('tr-TR')));
-          const yeni = secilen.filter((u) => !var_.has(u.toLocaleLowerCase('tr-TR'))).map((ad, i) => ({ id: yeniId(), ad, alindi: false, zaman: Date.now() + i, ekleyen: S.user.uid }));
+          const yeni = urunTekille(secilen, (S.hane.alisveris || []).filter((x) => !x.alindi).map((x) => x.ad)).map((ad, i) => ({ id: yeniId(), ad, alindi: false, zaman: Date.now() + i, ekleyen: S.user.uid }));
           kaydet('alisveris', [...(S.hane.alisveris || []), ...yeni]);
           toast(`${yeni.length} ürün listeye eklendi${secilen.length > yeni.length ? ` (${secilen.length - yeni.length} tanesi zaten vardı)` : ''}`);
         });

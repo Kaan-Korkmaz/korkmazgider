@@ -41,6 +41,28 @@ const SAYI = { sıfır: 0, bir: 1, iki: 2, üç: 3, dört: 4, beş: 5, altı: 6,
 
 export function kucuk(s) { return s.toLocaleLowerCase('tr-TR'); }
 
+// Alışveriş listesi: "Süt", "süt.", "Süt 1 L", "Süt (2 adet)" → aynı anahtar "süt"
+const BIRIM = /(?<!\p{L})(\d+([.,]\d+)?\s*)?(kg|kilo|gr|g|gram|lt|l|litre|ml|cl|adet|tane|paket|pk|kutu|şişe|dilim|demet|kavanoz|poşet|x)(?!\p{L})/gu;
+export function urunAnahtar(ad) {
+  let s = kucuk(String(ad || '')).replace(/\([^)]*\)/g, ' ');
+  s = s.replace(/\d+\s*['’]?\s*(lı|li|lu|lü|lık|lik|luk|lük)(?!\p{L})/gu, ' ');
+  s = s.replace(BIRIM, ' ').replace(/\d+([.,]\d+)?/g, ' ');
+  s = s.replace(/[^\p{L}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+  return s || kucuk(String(ad || '')).trim();
+}
+// Tekrarları atar; aynı üründen hangisi daha ayrıntılıysa (miktarlı) onu tutar, sırayı korur
+export function urunTekille(liste, mevcut = []) {
+  const var_ = new Set(mevcut.map(urunAnahtar));
+  const yer = new Map(), sonuc = [];
+  for (const u of liste) {
+    const ad = String(u || '').trim(), k = urunAnahtar(ad);
+    if (!ad || var_.has(k)) continue;
+    if (yer.has(k)) { const i = yer.get(k); if (ad.length > sonuc[i].length) sonuc[i] = ad; continue; }
+    yer.set(k, sonuc.length); sonuc.push(ad);
+  }
+  return sonuc;
+}
+
 // "1.250,50" "1250" "1,5" "2.5" -> sayı
 function rakamCoz(t) {
   t = t.replace(/\s/g, '');
