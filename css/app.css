@@ -653,3 +653,19 @@ body.kayitta .yazar-mik { animation: nabiz 1.1s ease-in-out infinite; }
 /* Alışveriş listesi: fotoğraf butonu yazı çubuğunda (mikrofon yerinde) */
 .yazar-foto { cursor: pointer; opacity: .85; }
 .yazar-foto:active { background: var(--kart2); }
+
+/* Ay Sonu Kontrol: ödeme önerisi */
+.oneri-kart { padding: 14px; }
+.oneri-kart .alan { margin-bottom: 10px; }
+.oneri-ozet { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 10px; }
+.oneri-ozet div { background: var(--kart2); border-radius: 14px; padding: 10px 12px; }
+.oneri-ozet span { display: block; color: var(--soluk); font-size: 12px; font-weight: 600; }
+.oneri-ozet b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.oneri-liste { display: flex; flex-direction: column; gap: 6px; }
+.oneri-satir { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 10px; border-radius: 14px; background: var(--kart2); }
+.os-orta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.os-orta b { font-size: 14.5px; }
+.os-orta small { color: var(--soluk); font-size: 11.5px; }
+.os-orta .rozet { align-self: flex-start; }
+.oneri-satir em { font-style: normal; font-weight: 800; font-size: 15.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.oneri-satir .rozet:not(.tamam):not(.gecti) { background: var(--kart); }
