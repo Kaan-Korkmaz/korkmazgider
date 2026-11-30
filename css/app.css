@@ -580,9 +580,10 @@ body.kayitta .yazar-mik { animation: nabiz 1.1s ease-in-out infinite; }
 .not-yaz { padding: 12px; }
 .not-yaz textarea, .not-alan { width: 100%; border: 1px solid var(--cizgi); border-radius: 14px; background: var(--kart2); padding: 12px; font-size: 16px; resize: vertical; color: var(--yazi); }
 .not-yaz .btn { margin-top: 10px; }
-.not-kart { display: block; width: 100%; text-align: left; padding: 14px 16px; }
-.not-kart p { margin: 0 0 8px; white-space: pre-wrap; word-break: break-word; font-size: 15.5px; line-height: 1.45; }
-.not-kart small { color: var(--soluk); font-size: 12px; font-weight: 600; }
+.not-kart { display: flex; align-items: flex-start; gap: 10px; width: 100%; text-align: left; padding: 14px 16px; }
+.not-kart p { flex: 1; min-width: 0; margin: 0; white-space: pre-wrap; word-break: break-word; font-size: 15.5px; line-height: 1.45; }
+.not-kim { flex: none; font-size: 14px; line-height: 22px; opacity: .55; }
+.not-tarih { flex: none; color: var(--soluk); font-size: 11.5px; font-weight: 500; line-height: 22px; opacity: .7; white-space: nowrap; }
 .al-satir { display: flex; align-items: center; border-top: 1px solid var(--cizgi); }
 .al-satir:first-child { border-top: 0; }
 .al-tik { flex: 1; display: flex; align-items: center; gap: 12px; padding: 14px; text-align: left; font-size: 16px; font-weight: 650; }

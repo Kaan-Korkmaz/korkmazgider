@@ -10,7 +10,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, AKIS, grupBul, kategoriAyarUygula, kategoriAyarKopya, urunAnahtar, urunTekille } from './parser.js';
 
-const SURUM = '2.9.2';
+const SURUM = '2.9.3';
 
 // ---------- Tema (gece modu) ----------
 function temaAl() { try { return localStorage.getItem('kg-tema') || 'otomatik'; } catch { return 'otomatik'; } }
@@ -1113,7 +1113,7 @@ function notlarSayfa() {
   ${al.some((x) => x.alindi) ? '<button class="btn tam" id="al-temizle" style="margin-top:12px">Alınanları Temizle</button>' : ''}`
   : `
   <div class="kart not-yaz"><textarea id="not-yeni" rows="3" placeholder="Not yaz… (ikinizde de görünür)"></textarea><button class="btn ana tam" id="not-ekle">Kaydet</button></div>
-  ${notlar.length ? notlar.map((n) => `<button class="kart not-kart" data-not="${n.id}"><p>${esc(n.metin)}</p><small>${esc(kisiAdi(n.ekleyen))} · ${tarihY(n.zaman)}</small></button>`).join('') : '<div class="liste"><div class="bos">Henüz not yok.</div></div>'}`}`;
+  ${notlar.length ? notlar.map((n) => `<button class="kart not-kart" data-not="${n.id}"><span class="not-kim" title="${esc(kisiAdi(n.ekleyen))}">${/^gül/i.test(S.hane.names?.[n.ekleyen] || '') ? '👩' : '👨'}</span><p>${esc(n.metin)}</p><small class="not-tarih">${n.zaman ? new Date(n.zaman).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' }) : ''}</small></button>`).join('') : '<div class="liste"><div class="bos">Henüz not yok.</div></div>'}`}`;
 }
 function baglaNotlar() {
   app.querySelectorAll('[data-nsekme]').forEach((b) => (b.onclick = () => { S.notSekme = b.dataset.nsekme; ciz(); window.scrollTo(0, 0); }));
