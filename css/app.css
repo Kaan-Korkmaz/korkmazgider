@@ -669,3 +669,17 @@ body.kayitta .yazar-mik { animation: nabiz 1.1s ease-in-out infinite; }
 .os-orta .rozet { align-self: flex-start; }
 .oneri-satir em { font-style: normal; font-weight: 800; font-size: 15.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .oneri-satir .rozet:not(.tamam):not(.gecti) { background: var(--kart); }
+
+/* Öneri: önem sırası */
+.on-no { flex: none; width: 20px; text-align: center; font-weight: 800; font-size: 13px; color: var(--soluk); }
+.on-sag { flex: none; display: flex; align-items: center; gap: 8px; }
+.on-ok { font-style: normal; font-weight: 900; font-size: 15px; width: 26px; height: 26px; border-radius: 50%; display: inline-grid; place-items: center; }
+.on-s1 .on-ok { background: var(--gider); color: #fff; }
+.on-s2 .on-ok { background: var(--uyari-acik); color: var(--uyari); }
+.on-s3 .on-ok { background: var(--kart); color: var(--soluk); }
+.oneri-satir.on-s1 { box-shadow: inset 3px 0 0 var(--gider); }
+.oneri-satir.on-yok { opacity: .55; }
+.on-ayrac { text-align: center; font-size: 11.5px; font-weight: 700; color: var(--soluk); margin: 6px 0 2px; border-top: 1px dashed var(--cizgi); padding-top: 8px; }
+.on-lejant { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; font-weight: 600; color: var(--soluk); margin: 0 0 8px; }
+.on-lejant span { display: inline-flex; align-items: center; gap: 4px; }
+.on-lejant .on-ok { width: 20px; height: 20px; font-size: 12px; }

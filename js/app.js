@@ -10,7 +10,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, AKIS, grupBul, kategoriAyarUygula, kategoriAyarKopya, urunAnahtar, urunTekille } from './parser.js';
 
-const SURUM = '2.11.0';
+const SURUM = '2.11.1';
 
 // ---------- Tema (gece modu) ----------
 function temaAl() { try { return localStorage.getItem('kg-tema') || 'otomatik'; } catch { return 'otomatik'; } }
@@ -1234,33 +1234,40 @@ function kapanisSayfa() {
   </div>` : ''}`;
 }
 // ---------- Ödeme önerisi: maaş gelince neye ne kadar? ----------
-// 1) Ay sonuna kadar "kalsın" parası ayrılır. 2) Her borcun en azı (kart asgarisi / ek hesap faizi), ödeme tarihi yakın olandan.
-// 3) Artan para en yüksek faizli borca (eşitse küçük borç önce kapanır).
 function oneriAyar() {
   const o = S.hane.odemeOneri || {};
   const bankalar = S.debts.filter((d) => d.tur === 'banka');
   const param = (S.hane.nakit || 0) + bankalar.reduce((a, d) => a + (d.bakiye || 0), 0) + S.debts.filter((d) => d.tur === 'kmh' && (d.kalan || 0) < 0).reduce((a, d) => a - d.kalan, 0);
   return { para: o.para ?? (param > 0 ? param : 0), kalsin: o.kalsin ?? 12500 };
 }
+// Öncelik sırası (para yetmezse zarar en az olsun diye):
+//  1) Kredi kartı asgarileri — ödenmezse gecikme faizi + sicil; tarihi geçmiş / en yakın önce
+//  2) Ek hesap en azı (aylık faiz) — tarihi yakın önce
+//  3) Fazladan ödemeler — faizi en yüksek önce (eşitse küçük borç kapanır)
 function oneriHesapla(paraTop, kalsin) {
   const l = S.debts.filter(borcluKart).filter((d) => (d.kalan || 0) > 0).map((d) => {
     const v = d.gun ? vade(d) : { tarih: null, fark: 99 };
     const [faiz, tahmin] = kartFaizi(d, d.kalan);
-    return { d, kalan: d.kalan, enAz: Math.min(d.kalan, aylikOdeme(d)), faiz, tahmin, v, oneri: 0, tip: '' };
+    return { d, kalan: d.kalan, enAz: Math.min(d.kalan, aylikOdeme(d)), faiz, tahmin, v, oneri: 0 };
   });
   const enAzTop = l.reduce((a, x) => a + x.enAz, 0);
-  let artan = Math.max(0, paraTop - kalsin);
-  const butce = artan;
-  for (const x of [...l].sort((a, b) => a.v.fark - b.v.fark)) { const o = Math.min(artan, x.enAz); x.oneri += o; artan -= o; }
+  const butce = Math.max(0, paraTop - kalsin);
+  let artan = butce;
+  const adimlar = [];
+  const ekle = (x, istenen, seviye) => {
+    const o = Math.round(Math.min(artan, istenen));
+    adimlar.push({ x, istenen: Math.round(istenen), tutar: o, seviye });
+    x.oneri += o; artan -= o;
+  };
+  const tarihSira = (a, b) => a.v.fark - b.v.fark;
+  l.filter((x) => x.d.tur === 'kart' && x.enAz > 0).sort(tarihSira).forEach((x) => ekle(x, x.enAz, 1));
+  l.filter((x) => x.d.tur === 'kmh' && x.enAz > 0).sort(tarihSira).forEach((x) => ekle(x, x.enAz, 2));
   for (const x of [...l].sort((a, b) => b.faiz - a.faiz || a.kalan - b.kalan)) {
-    if (artan <= 0.5) break;
-    const o = Math.min(artan, x.kalan - x.oneri); x.oneri += o; artan -= o;
+    if (artan < 1) break;
+    const kalanB = x.kalan - x.oneri;
+    if (kalanB >= 1) ekle(x, Math.min(artan, kalanB), 3);
   }
-  for (const x of l) {
-    x.oneri = Math.round(x.oneri);
-    x.tip = x.oneri >= x.kalan - 0.5 ? 'kapanir' : x.oneri > x.enAz + 0.5 ? 'fazla' : x.oneri >= x.enAz - 0.5 ? 'enaz' : x.oneri > 0 ? 'eksik' : 'yok';
-  }
-  return { l: l.sort((a, b) => a.v.fark - b.v.fark), enAzTop, butce, odenen: l.reduce((a, x) => a + x.oneri, 0) };
+  return { l, adimlar, enAzTop, butce, odenen: adimlar.reduce((a, s) => a + s.tutar, 0) };
 }
 function oneriCiz() {
   const kut = $('#on-sonuc'); if (!kut) return;
@@ -1268,16 +1275,33 @@ function oneriCiz() {
   if (!paraTop) { kut.innerHTML = '<p class="ipucu" style="margin:4px 0 0">Gelen maaşı ya da elindeki toplam parayı yaz.</p>'; return; }
   const r = oneriHesapla(paraTop, kalsin);
   const tarihY = (t) => (t ? `${t.getDate()} ${AYLAR[t.getMonth()]}` : '');
-  const etiket = { kapanir: '<span class="rozet tamam">Tamamı kapanır</span>', fazla: '<span class="rozet">En az + fazlası</span>', enaz: '<span class="rozet">En az</span>', eksik: '<span class="rozet gecti">En azı karşılanmıyor</span>', yok: '<span class="rozet gecti">Ödenemiyor</span>' };
-  const enYuksek = r.l.filter((x) => x.tip === 'fazla' || x.tip === 'kapanir').sort((a, b) => b.faiz - a.faiz)[0];
+  const gunY = (f) => (f < 0 ? `${-f} gün gecikti` : f === 0 ? 'bugün son gün' : f === 99 ? '' : `${f} gün kaldı`);
+  const SEV = {
+    1: { ok: '⇈', ad: 'Çok önemli', cls: 'on-s1', neden: 'Kredi kartı asgarisi: ödenmezse gecikme faizi işler ve sicile yansır.' },
+    2: { ok: '↑', ad: 'Önemli', cls: 'on-s2', neden: 'Ek hesabın bu ayki faizi: ödenmezse borç büyür.' },
+    3: { ok: '↓', ad: 'Fazladan', cls: 'on-s3', neden: 'Zorunlu değil; faiz yükünü azaltır, para yetmezse ertelenebilir.' },
+  };
+  let no = 0, onceki = 0;
+  const satir = (s) => {
+    no++;
+    const x = s.x, sv = SEV[s.seviye], eksik = s.tutar < s.istenen - 0.5;
+    const ayrac = s.seviye === 3 && onceki !== 3 ? '<div class="on-ayrac">Buraya kadarı zorunlu · aşağısı fazladan ödeme</div>' : '';
+    onceki = s.seviye;
+    return `${ayrac}<button class="oneri-satir ${sv.cls} ${s.tutar < 1 ? 'on-yok' : ''}" data-kart="${x.d.id}">
+      <span class="on-no">${no}</span>
+      ${kartMini(x.d, 'kucuk')}
+      <span class="os-orta"><b>${esc(kartKisa(x.d))}</b>
+        <small>${s.seviye === 3 ? `aylık faiz %${paraF.format(x.faiz)}${x.tahmin ? '*' : ''} · borç ${para(x.kalan)}${x.oneri >= x.kalan - 0.5 ? ' · tamamı kapanır' : ''}` : `${s.seviye === 1 ? 'Asgari' : 'Faiz (en az)'}${x.v.tarih ? ` · son ${tarihY(x.v.tarih)}, ${gunY(x.v.fark)}` : ''}`}</small>
+        ${eksik ? `<small class="gider-y">${s.tutar < 1 ? 'Para yetmiyor' : `${para(s.istenen - s.tutar)} eksik`}</small>` : ''}</span>
+      <span class="on-sag"><em>${para(s.tutar)}</em><i class="on-ok" title="${sv.ad}">${sv.ok}</i></span></button>`;
+  };
   kut.innerHTML = `
-    ${r.butce < r.enAzTop - 0.5 ? `<p class="hata" style="margin:8px 0">Kalan ${para(r.butce)} en az ödemelere (${para(r.enAzTop)}) yetmiyor, ${para(r.enAzTop - r.butce)} eksik. Önce tarihi yakın olanlar öneriliyor. Asgarinin altında ödeme gecikme faizi ve sicil demek; mümkünse "elimde kalsın" tutarını biraz düşür.</p>` : ''}
+    ${r.butce < r.enAzTop - 0.5 ? `<p class="hata" style="margin:8px 0">Kalan ${para(r.butce)} zorunlu ödemelere (${para(r.enAzTop)}) yetmiyor, ${para(r.enAzTop - r.butce)} eksik. Liste önem sırasında: önce üsttekileri öde. Mümkünse "elimde kalsın" tutarını biraz düşür.</p>` : ''}
     <div class="oneri-ozet"><div><span>Kartlara</span><b class="gider-y">${para(r.odenen)}</b></div><div><span>Elinde kalır</span><b class="gelir-y">${para(paraTop - r.odenen)}</b></div></div>
-    <div class="oneri-liste">${r.l.map((x) => `<button class="oneri-satir" data-kart="${x.d.id}">
-      ${kartMini(x.d, 'kucuk')}<span class="os-orta"><b>${esc(kartKisa(x.d))}</b><small>${x.v.tarih ? `Son ödeme ${tarihY(x.v.tarih)} · ` : ''}borç ${para(x.kalan)} · en az ${para(x.enAz)}</small>${etiket[x.tip]}</span>
-      <em>${para(x.oneri)}</em></button>`).join('')}</div>
-    ${enYuksek ? `<p class="ipucu" style="margin:8px 0 0">Fazla para ${esc(kartKisa(enYuksek.d))} borcuna gidiyor: faizi en yüksek (aylık %${paraF.format(enYuksek.faiz)}${enYuksek.tahmin ? '*' : ''}), her 1.000 ₺ ayda ~${para(enYuksek.faiz * 10)} faiz kurtarır.</p>` : ''}
-    <p class="ipucu" style="margin:6px 0 0">Ek hesaba yatırdığın para gerekirse tekrar çekilebilir, acil durumda yedek gibi düşün. En az tutarlar yaklaşık; ekstrede yazan esastır. Bir karta dokununca ödemesini girebilirsin.${r.l.some((x) => x.tahmin) ? ' * Oran girilmemiş, TCMB azami oranı kullanıldı.' : ''}</p>`;
+    <div class="on-lejant"><span class="on-s1"><i class="on-ok">⇈</i> Çok önemli</span><span class="on-s2"><i class="on-ok">↑</i> Önemli</span><span class="on-s3"><i class="on-ok">↓</i> Fazladan</span></div>
+    <div class="oneri-liste">${r.adimlar.map(satir).join('')}</div>
+    <p class="ipucu" style="margin:8px 0 0">Sıra önem sırasıdır: yukarıdan aşağı öde. Para biterse en alttakiler ertelenir, zarar en az olur.<br>⇈ ${SEV[1].neden}<br>↑ ${SEV[2].neden}<br>↓ ${SEV[3].neden}</p>
+    <p class="ipucu" style="margin:6px 0 0">En az tutarlar yaklaşık; ekstrede yazan esastır. Bir satıra dokununca o kartın ödemesini girebilirsin.${r.l.some((x) => x.tahmin) ? ' * Oran girilmemiş, TCMB azami oranı kullanıldı.' : ''}</p>`;
   kut.querySelectorAll('[data-kart]').forEach((b) => (b.onclick = () => kartDetay(S.debts.find((d) => d.id === b.dataset.kart))));
 }
 function baglaKapanis() {
