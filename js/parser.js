@@ -30,6 +30,7 @@ export const GELIR_KATEGORI = [
   { id: 'maas', ad: 'Maaş', ikon: '💼', k: ['maaş', 'maas'] },
   { id: 'ek', ad: 'Ek İş', ikon: '💰', k: ['prim', 'ikramiye', 'freelance', 'satış yaptık', 'sattık', 'sattım', 'ek gelir', 'ek iş', 'iş', 'komisyon'] },
   { id: 'youtube', ad: 'YouTube', ikon: '▶️', k: ['youtube', 'adsense'] },
+  { id: 'yemekkarti', ad: 'Yemek Kartı', ikon: '🍽️', k: ['sodexo', 'multinet', 'pluxee', 'yemek kartı', 'yemek kartına'] },
   { id: 'kira_g', ad: 'Kira Geliri', ikon: '🏘️', k: [] },
   { id: 'iade', ad: 'İade', ikon: '↩️', k: [] },
   { id: 'diger_g', ad: 'Diğer', ikon: '➕', k: [] },
@@ -202,7 +203,7 @@ export const KAT_RENK = {
   market: '#22b573', sigara: '#8d8d9b', alkol: '#f4a62a', yemek: '#ff7a45', fatura: '#f5c518', kira: '#4f46e5',
   ulasim: '#2f8cff', saglik: '#ff5d8f', giyim: '#d946ef', ev: '#a8794e', bakim: '#ff8fd0', eglence: '#00c2c7',
   teknoloji: '#5b6cff', hediye: '#ff4d6d', evcil: '#b9905a', abonelik: '#9a5cff', borc: '#e5484d', diger: '#e0a100', faiz: '#b4233c', su: '#0ea5e9', oyun: '#3b82f6', youtube: '#ff3b30',
-  maas: '#14b06a', ek: '#2fbf8f', kira_g: '#3ac0a0', iade: '#5ad1c9', diger_g: '#7cc4a0',
+  maas: '#14b06a', ek: '#2fbf8f', yemekkarti: '#f08a24', kira_g: '#3ac0a0', iade: '#5ad1c9', diger_g: '#7cc4a0',
 };
 export const katRenk = (id) => KAT_RENK[id] || '#9aa0b4';
 
@@ -219,7 +220,7 @@ export const GRUPLAR = [
   { id: 'ulasim', ad: 'Ulaşım', ikon: '🚌', alt: ['ulasim'] },
   { id: 'eglence', ad: 'Gezme & Sosyal', ikon: '🥂', alt: ['eglence'] },
   { id: 'oyun', ad: 'Oyun', ikon: '🎮', alt: ['oyun'] },
-  { id: 'gelir', ad: 'Gelir', ikon: '💰', alt: ['maas', 'ek', 'youtube', 'diger_g'], gelir: true },
+  { id: 'gelir', ad: 'Gelir', ikon: '💰', alt: ['maas', 'ek', 'youtube', 'yemekkarti', 'diger_g'], gelir: true },
 ];
 export const URUNLER = {
   market: [],
@@ -233,7 +234,7 @@ export const URUNLER = {
   oyun: ['Steam', 'PS'],
   evcil: ['Mama', 'Kum', 'Atıştırmalık', 'Oyuncak', 'Veteriner'],
   abonelik: [], borc: [], diger: [],
-  maas: [], ek: [], youtube: [], diger_g: [],
+  maas: [], ek: [], youtube: [], yemekkarti: [], diger_g: [],
 };
 // Ekle akışı: önce seçenek (ya da yazı), sonra tutar. kim: önce kişi sorulur. baska: "Başka" ile yazılabilir.
 export const AKIS = {
@@ -248,6 +249,7 @@ export const AKIS = {
   evcil: { soru: 'ACO için ne aldınız?', baska: true },
   diger: { soru: 'Ne aldınız?', yazi: 'Örn: Uzay lambası' },
   maas: { soru: 'Kimin maaşı?', kisiler: true },
+  yemekkarti: { yemekKarti: true }, // "Nereye yattı?" sadece yemek kartları
 };
 export const grupBul = (katId) => GRUPLAR.find((g) => g.alt.includes(katId)) || GRUPLAR.find((g) => g.id === 'diger') || GRUPLAR[GRUPLAR.length - 1];
 
@@ -271,6 +273,7 @@ export function kategoriAyarUygula(ayar) {
     if (!c.k.includes(ad)) c.k = [...c.k, ad];
   }
   if (Array.isArray(ayar.gruplar) && ayar.gruplar.length) sifirla(GRUPLAR, ayar.gruplar);
+  const gg = GRUPLAR.find((g) => g.gelir); if (gg && !gg.alt.includes('yemekkarti')) gg.alt.splice(Math.max(0, gg.alt.indexOf('diger_g')) || gg.alt.length, 0, 'yemekkarti');
   if (ayar.urunler) {
     objSifirla(URUNLER, ayar.urunler);
     // Sonradan eklenen ürün adları yazarak girişte de tanınsın
