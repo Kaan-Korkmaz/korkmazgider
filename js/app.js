@@ -10,7 +10,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, AKIS, grupBul, kategoriAyarUygula, kategoriAyarKopya, urunAnahtar, urunTekille } from './parser.js';
 
-const SURUM = '2.12.0';
+const SURUM = '2.13.0';
 
 // ---------- Tema (gece modu) ----------
 function temaAl() { try { return localStorage.getItem('kg-tema') || 'otomatik'; } catch { return 'otomatik'; } }
@@ -789,10 +789,14 @@ function sonUrunler() {
 const borcluKart = (d) => d && (d.tur === 'kart' || d.tur === 'kmh');
 // Bakiyesi olan (borç tutmayan) kartlar: banka kartı ve yemek kartı (Sodexo, Multinet…)
 const bakiyeli = (d) => d && (d.tur === 'banka' || d.tur === 'yemek');
+// Ana hesap: kişinin bütün işlemlerini yaptığı kart (hane.anaHesap {uid: kartId}); ödeme seçimlerinde önce ve seçili gelir
+const anaHesapId = (uid = S.user?.uid) => { const id = S.hane?.anaHesap?.[uid]; return id && S.debts.some((d) => d.id === id) ? id : null; };
+const anaMi = (d) => !!d && Object.values(S.hane?.anaHesap || {}).includes(d.id);
+const anaHesap = () => { const id = anaHesapId(); return id ? { tip: 'kart', kartId: id } : null; };
 const odemeKartlari = () => {
   const uyeler = S.hane?.members || [];
   const sira = (d) => { const i = uyeler.indexOf(kartSahip(d)); return i < 0 ? 9 : i; };
-  return S.debts.filter((d) => ['kart', 'kmh', 'banka', 'yemek'].includes(d.tur)).sort((a, b) => sira(a) - sira(b) || (a.tur === 'kart' ? 0 : 1) - (b.tur === 'kart' ? 0 : 1));
+  return S.debts.filter((d) => ['kart', 'kmh', 'banka', 'yemek'].includes(d.tur)).sort((a, b) => sira(a) - sira(b) || (anaMi(a) ? 0 : 1) - (anaMi(b) ? 0 : 1) || (a.tur === 'kart' ? 0 : 1) - (b.tur === 'kart' ? 0 : 1));
 };
 // Varsayılan renkler: [anahtar kelime, kredi kartı rengi, ek hesap/banka kartı rengi]
 const BANKA_RENK = [['garanti', '#8a9099', '#1f8a4c'], ['finans', '#d62839', '#d62839'], ['qnb', '#d62839', '#d62839'], ['ziraat', '#f26b6b', '#f26b6b'],
@@ -829,7 +833,7 @@ function kartSahip(d) {
 function kartMini(d, cls = '') {
   const tur = d.tur === 'kart' ? 'KREDİ' : d.tur === 'kmh' ? 'EK HESAP' : d.tur === 'yemek' ? 'YEMEK' : 'BANKA';
   const serit = d.tur === 'kmh' || d.tur === 'banka' ? '<em class="serit"></em>' : '';
-  return `<span class="kart-mini ${cls}" style="--k:${kartRenk(d)}">${serit}<i></i><b>${esc(kartKisa(d))}</b><small>${tur}</small></span>`;
+  return `<span class="kart-mini ${cls}" style="--k:${kartRenk(d)}">${serit}<i></i>${anaMi(d) ? '<em class="ana-yildiz" title="Ana hesap">★</em>' : ''}<b>${esc(kartKisa(d))}</b><small>${tur}</small></span>`;
 }
 function odemeSecim(sec, secenek = {}) {
   const id = sec?.tip === 'kart' ? sec.kartId : sec?.tip === 'nakit' ? 'nakit' : null;
@@ -885,7 +889,6 @@ function hesapEtki(o, tut, yon) {
 }
 function hesapAd(o) {
   if (o?.tip === 'nakit') return '💵 Nakit';
-  if (o?.tip === 'fatura') return '🧾 Fatura';
   const k = o?.tip === 'kart' && S.debts.find((d) => d.id === o.kartId);
   return k ? kartKisa(k) : 'Silinmiş kart';
 }
@@ -958,7 +961,7 @@ function ekleSayfa() {
       <div id="kur-bilgi" class="kur-bilgi gizli"></div>
       <input id="ek-not" class="ek-not" placeholder="${esc(A.not || 'Not (isteğe bağlı)')}" autocomplete="off">
       <div class="odeme-baslik">${gelir ? 'Nereye yattı?' : 'Nasıl ödendi?'}</div><div id="e-odeme">${A.yemekKarti ? odemeSecim((() => { const k = S.debts.find((d) => d.tur === 'yemek' && kartSahip(d) === S.user.uid); return k ? { tip: 'kart', kartId: k.id } : null; })(), { gelir, yemek: true })
-        : odemeSecim(S.hane.sonOdeme?.[E.kat] && (A.sabit || gelir) && !A.kisiler ? S.hane.sonOdeme[E.kat] : null, { gelir })}</div>
+        : odemeSecim(S.hane.sonOdeme?.[E.kat] && (A.sabit || gelir) && !A.kisiler ? S.hane.sonOdeme[E.kat] : !gelir ? anaHesap() : null, { gelir })}</div>
       ${gelir ? '' : `<div id="e-taksit" class="gizli"><div class="odeme-baslik">Taksit</div><div class="taksit-secim">${[1, 2, 3, 4, 6, 9, 12].map((n) => `<button type="button" data-taksit="${n}" class="${n === 1 ? 'secili' : ''}">${n === 1 ? 'Tek Çekim' : n}</button>`).join('')}</div></div>`}
       <button class="btn ana tam buyuk-btn" id="kaydet">${gelir ? 'Geliri Kaydet' : 'Kaydet'}</button>
       <div class="ek-secenek"><button type="button" id="gun-btn">📅 <span id="gun-yazi">Bugün</span></button></div>
@@ -1793,7 +1796,7 @@ function kartlarSayfa() {
     ${bankalar.map((d) => `<button class="param-satir" data-bakiye="${d.id}"><span>${kartMini(d, 'kucuk')} ${esc(kartKisa(d))}</span><b>${para(d.bakiye || 0)}</b><small>düzenle</small></button>`).join('')}
     ${artiEk.map((d) => `<div class="param-satir"><span>${kartMini(d, 'kucuk')} ${esc(kartKisa(d))}</span><b>${para(-d.kalan)}</b><small>hesapta</small></div>`).join('')}
     ${bankalar.length || artiEk.length ? `<div class="param-top"><span>Elimdeki para</span><b>${para(param)}</b></div>` : ''}
-    <button class="btn tam aktar-btn" data-sekme="transfer">⇄ Transfer &amp; Ödeme <small>nakit · banka kartı · ek hesap · kart · fatura</small></button>
+    <button class="btn tam aktar-btn" data-sekme="transfer">⇄ Transfer <small>hesaptan hesaba · kart ödemesi · nakit çekme</small></button>
   </div>
   ${uyari.length ? `<div class="kart uyari-kart"><div class="uyari-baslik">⏰ Hatırlatmalar</div>${uyari.slice(0, 5).map((y) => `<button class="uyari-satir" ${y.tip === 'borc' ? `data-kart="${y.o.id}"` : `data-uyari-sub="${y.o.id}"`}>
       <span>${y.fark < 0 ? '🔴' : y.fark <= 2 ? '🟠' : '🟡'}</span><b>${esc(y.tip === 'borc' ? kartKisa(y.o) : y.o.ad)}</b><small>${gunYazi(y.fark)}</small><em>${para(y.tip === 'borc' ? aylikOdeme(y.o) : y.o.tutar)}</em></button>`).join('')}${uyari.length > 5 ? `<div class="ipucu" style="text-align:center;margin:6px 0">+${uyari.length - 5} ödeme daha</div>` : ''}</div>` : ''}
@@ -1916,14 +1919,20 @@ function kartDetay(d) {
     ${d.not ? `<p class="ipucu">${esc(d.not)}</p>` : ''}
     <div style="display:grid;gap:8px;margin-top:16px">
       ${banka ? '' : '<button class="btn ana tam" id="kd-ode">Ödeme Yaptım</button>'}
-      ${d.tur !== 'yemek' ? '<button class="btn tam" id="kd-aktar">⇄ Bu Karttan Transfer / Ödeme</button>' : ''}
+      ${d.tur !== 'yemek' ? `<button class="btn tam" id="kd-ana">${anaHesapId() === d.id ? '★ Ana hesabın · kaldır' : '☆ Ana Hesabım Yap'}</button>` : ''}
+      ${d.tur !== 'yemek' ? '<button class="btn tam" id="kd-aktar">⇄ Bu Karttan Transfer</button>' : ''}
       ${banka ? '<button class="btn ana tam" id="kd-bakiye">Bakiyeyi Düzenle</button>' : ''}
       ${borcluKart(d) ? '<button class="btn tam" id="kd-faiz">+ Faiz / Ücret Ekle</button>' : ''}
       <button class="btn tam" id="kd-duz">Düzenle</button>
     </div>`, (sh) => {
     $('#kd-ode', sh)?.addEventListener('click', () => odemeSheet(d));
     $('#kd-faiz', sh)?.addEventListener('click', () => faizSheet(d));
-    $('#kd-aktar', sh)?.addEventListener('click', () => { sheetKapat(); S.tr = { tarih: bugunS(), kaynak: { tip: 'kart', kartId: d.id } }; S.sekme = 'transfer'; ciz(); window.scrollTo(0, 0); });
+    $('#kd-aktar', sh)?.addEventListener('click', () => { sheetKapat(); S.tr = { adim: 2, tarih: bugunS(), kaynak: { tip: 'kart', kartId: d.id } }; S.sekme = 'transfer'; ciz(); window.scrollTo(0, 0); });
+    $('#kd-ana', sh)?.addEventListener('click', () => {
+      const kaldir = anaHesapId() === d.id;
+      yaz(updateDoc(hRef(), { [`anaHesap.${S.user.uid}`]: kaldir ? deleteField() : d.id }));
+      sheetKapat(); toast(kaldir ? 'Ana hesap kaldırıldı' : `★ ${kartKisa(d)} ana hesabın oldu · giderlerde ve transferde seçili gelir`);
+    });
     $('#kd-bakiye', sh)?.addEventListener('click', () => bakiyeSheet(kartKisa(d), d.bakiye || 0, (v) => yaz(updateDoc(doc(kol('debts'), d.id), { bakiye: v }))));
     $('#kd-duz', sh).onclick = () => borcSheet(d);
   });
@@ -2135,7 +2144,7 @@ function aktarSheet(t, kaynak0) {
   });
 }
 
-// Ortak kayıt · hedef fatura → Faturalar gideri · hedef kredi kartı/ek hesap → kart ödemesi · diğer → transfer
+// Ortak kayıt · hedef kredi kartı/ek hesap → kart ödemesi · diğer → transfer
 // eski: düzenlenen kayıt (önce etkisi geri alınıp silinir)
 function aktarKaydet(v, eski) {
   const { tutar, kaynak, hedef, tarih, not } = v;
@@ -2143,12 +2152,6 @@ function aktarKaydet(v, eski) {
   const ref = doc(kol('tx'));
   const kim = eski?.kim || S.user.uid, ekleyen = eski?.ekleyen || S.user.uid;
   const geriAl = (veri, mesaj) => toast(mesaj, 'Geri Al', () => { yaz(deleteDoc(ref)); odemeEtki(veri, -1); }, 4500);
-  if (hedef.tip === 'fatura') {
-    const urun = v.fatura || 'Fatura';
-    const veri = { tutar, tur: 'gider', kategori: 'fatura', urun, icerik: [urun], not: not ? `${urun} · ${not}` : urun, tarih, kim, ekleyen, odeme: kaynak, trSayfa: true, zaman: serverTimestamp() };
-    yaz(setDoc(ref, veri)); odemeEtki(veri, 1);
-    return geriAl(veri, `${urun} ödendi · ${hesapAd(kaynak)} −${para(tutar)}`);
-  }
   const hk = hedef.tip === 'kart' && S.debts.find((d) => d.id === hedef.kartId);
   if (borcluKart(hk)) {
     const veri = { tutar, tur: 'gider', kategori: 'borc', tarih, not: not || `${hk.banka} ödemesi`, urun: `${hk.banka} ödemesi`, kim, ekleyen,
@@ -2164,99 +2167,117 @@ function aktarKaydet(v, eski) {
   return geriAl(veri, `${hesapAd(kaynak)} → ${hesapAd(hedef)} · ${para(tutar)}`);
 }
 const hesapKey = (o) => o?.tip === 'kart' ? o.kartId : o?.tip || '';
-const hesapVar = (o) => o?.tip === 'nakit' || o?.tip === 'fatura' || (o?.tip === 'kart' && S.debts.some((d) => d.id === o.kartId));
-// Bu sayfada sayılan hareketler: aktarım, kart ödemesi, bu sayfadan ödenen fatura
-const trHareket = (t) => t.tur === 'transfer' || (t.tur === 'gider' && t.kategori === 'borc') || t.trSayfa;
+const hesapVar = (o) => o?.tip === 'nakit' || (o?.tip === 'kart' && S.debts.some((d) => d.id === o.kartId));
+// Bu sayfada sayılan hareketler: aktarım ve kart/ek hesap ödemesi
+const trHareket = (t) => t.tur === 'transfer' || (t.tur === 'gider' && t.kategori === 'borc');
 // Son kullanılan güzergâhlar (Garanti Ek → Ziraat, Ziraat → Nakit…): tek dokunuşla seç
 function trRotalar() {
   const r = [], gor = new Set();
   for (const t of S.tx) {
     if (!trHareket(t) || !t.odeme) continue;
-    const h = t.tur === 'transfer' ? t.hedef : t.kategori === 'borc' ? { tip: 'kart', kartId: t.borcId } : { tip: 'fatura' };
+    const h = t.tur === 'transfer' ? t.hedef : { tip: 'kart', kartId: t.borcId };
     const a = hesapKey(t.odeme) + '>' + hesapKey(h);
     if (gor.has(a) || !hesapVar(t.odeme) || !hesapVar(h)) continue;
-    gor.add(a); r.push([t.odeme, h, t.fatura || (t.trSayfa ? t.urun : null)]);
-    if (r.length >= 6) break;
+    gor.add(a); r.push([t.odeme, h]);
+    if (r.length >= 4) break;
   }
   return r;
 }
+const hesapCip = (o) => { const k = o?.tip === 'kart' && S.debts.find((d) => d.id === o.kartId); return k ? kartMini(k, 'kucuk') : '<span class="kart-mini kucuk nakit-mini"><b>💵 Nakit</b></span>'; };
 
-// ----- Transfer & Ödeme sayfası -----
+// ----- Transfer sayfası: 1 Nereden → 2 Tutar → 3 Nereye (sırayla, tek tek sorar) -----
 function transferSayfa() {
-  const T = S.tr || (S.tr = { tarih: bugunS() });
-  const fat = T.hedef?.tip === 'fatura';
-  const hesaplar = [...S.debts.filter((d) => d.tur === 'banka'), ...S.debts.filter((d) => d.tur === 'kmh'), ...S.debts.filter((d) => d.tur === 'kart')];
-  const deger = (d) => bakiyeli(d) ? `<b class="gelir-y">${para(d.bakiye || 0)}</b><small>bakiye</small>` : (d.kalan || 0) < 0 ? `<b class="gelir-y">+${para(-d.kalan)}</b><small>hesapta</small>` : `<b class="gider-y">${para(d.kalan || 0)}</b><small>borç</small>`;
-  const rotalar = trRotalar();
+  const T = S.tr || (S.tr = { adim: 1, tarih: bugunS() });
+  if (!T.adim) T.adim = 1;
+  const tut = sayi(T.tutar);
+  const ad = ['Nereden', 'Tutar', 'Nereye'];
+  const ozetAdim = (n) => n === 1 ? (T.kaynak ? esc(hesapAd(T.kaynak)) : '') : n === 2 ? (tut > 0 ? para(tut) : '') : (T.hedef ? esc(hesapAd(T.hedef)) : '');
+  const adimlar = `<div class="tr-adimlar">${ad.map((a, i) => { const n = i + 1, bitti = n < T.adim; return `<button type="button" class="${n === T.adim ? 'aktif' : bitti ? 'bitti' : ''}" ${bitti ? `data-adim="${n}"` : 'disabled'}><b>${bitti ? '✓' : n}</b><span>${a}</span>${bitti ? `<small>${ozetAdim(n)}</small>` : ''}</button>`; }).join('')}</div>`;
+  let govde = '';
+  if (T.adim === 1) {
+    const rotalar = trRotalar();
+    govde = `<div class="tr-soru">Para hangi karttan / hesaptan çıktı?</div>
+      <div id="tf-kaynak">${odemeSecim(T.kaynak || null)}</div>
+      ${rotalar.length ? `<div class="tr-alt-baslik">Ya da son yaptıkların</div><div class="tr-rotalar">${rotalar.map(([k, h], i) => `<button type="button" data-rota="${i}"><span>${esc(hesapAd(k))}</span><i>→</i><span>${esc(hesapAd(h))}</span></button>`).join('')}</div>` : ''}`;
+  } else if (T.adim === 2) {
+    govde = `<div class="tr-soru">Ne kadar?</div>
+      <div class="tr-secilen">${hesapCip(T.kaynak)}<span>hesabından çıkan tutar</span></div>
+      <div class="tr-tutar"><input id="tf-tutar" inputmode="decimal" value="${esc(T.tutar || '')}" placeholder="0" autocomplete="off"><span>₺</span></div>
+      <button type="button" class="btn ana tam" id="tf-devam">Devam →</button>`;
+  } else {
+    govde = `<div class="tr-soru">Para hangi karta / hesaba gitti?</div>
+      <div class="tr-secilen">${hesapCip(T.kaynak)}<span>→ ${para(tut)}</span></div>
+      <div id="tf-hedef">${odemeSecim(T.hedef || null, { haric: T.kaynak?.kartId })}</div>
+      <div id="tf-son" class="${T.hedef ? '' : 'gizli'}">
+        <div id="tf-ozet" class="tr-ozet"></div>
+        <div class="tr-iki">
+          <label class="alan"><span>Tarih</span><input id="tf-tarih" type="date" value="${esc(T.tarih || bugunS())}"></label>
+          <label class="alan"><span>Not</span><input id="tf-not" value="${esc(T.not || '')}" placeholder="İsteğe bağlı"></label>
+        </div>
+        <button class="btn ana tam" id="tf-kaydet">Kaydet</button>
+      </div>`;
+  }
   const liste = S.tx.filter(trHareket);
-  return `<div class="ust"><button class="geri-btn" data-sekme="kartlar" aria-label="Geri">${IKON.geri}</button><div style="flex:1"><h1>Transfer &amp; Ödeme</h1><div class="alt">Kartlar arası para hareketi · gider sayılmaz</div></div></div>
+  const hesaplar = [...S.debts.filter((d) => d.tur === 'banka'), ...S.debts.filter((d) => d.tur === 'kmh'), ...S.debts.filter((d) => d.tur === 'kart')].sort((a, b) => (anaMi(a) ? 0 : 1) - (anaMi(b) ? 0 : 1));
+  const deger = (d) => bakiyeli(d) ? `<b class="gelir-y">${para(d.bakiye || 0)}</b><small>bakiye</small>` : (d.kalan || 0) < 0 ? `<b class="gelir-y">+${para(-d.kalan)}</b><small>hesapta</small>` : `<b class="gider-y">${para(d.kalan || 0)}</b><small>borç</small>`;
+  return `<div class="ust"><button class="geri-btn" data-sekme="kartlar" aria-label="Geri">${IKON.geri}</button><div style="flex:1"><h1>Transfer</h1><div class="alt">Hesaptan hesaba para · gider sayılmaz</div></div></div>
+  ${adimlar}
+  <form id="tf" class="kart tr-form">${govde}</form>
+  <h2>Hesaplarım</h2>
   <div class="kart param-kart">
     <div class="param-satir"><span>💵 Nakit</span><b class="gelir-y">${para(S.hane.nakit || 0)}</b><small>cüzdan</small></div>
     ${hesaplar.map((d) => `<div class="param-satir"><span>${kartMini(d, 'kucuk')} ${esc(kartKisa(d))}</span>${deger(d)}</div>`).join('')}
   </div>
-  ${rotalar.length ? `<h2>Hızlı Seç <small>son kullandıkların</small></h2><div class="tr-rotalar">${rotalar.map(([k, h, f], i) => `<button type="button" data-rota="${i}"><span>${esc(hesapAd(k))}</span><i>→</i><span>${esc(f || hesapAd(h))}</span></button>`).join('')}</div>` : ''}
-  <form id="tf" class="kart tr-form">
-    <label class="alan"><span>Tutar (₺)</span><input id="tf-tutar" inputmode="decimal" value="${esc(T.tutar || '')}" placeholder="Ne kadar?"></label>
-    <div class="odeme-baslik">1 · Nereden çıktı?</div>
-    <div id="tf-kaynak">${odemeSecim(T.kaynak || null)}</div>
-    <div class="odeme-baslik" style="margin-top:10px">2 · Nereye gitti?</div>
-    <div id="tf-hedef"><div class="odeme-grup"><div class="odeme-kisi">Ödeme</div><div class="odeme-secim"><button type="button" data-odeme="fatura" class="nakit ${fat ? 'secili' : ''}"><span class="kart-mini nakit-mini"><b>🧾 Fatura</b></span></button></div></div>${odemeSecim(fat ? null : T.hedef || null)}</div>
-    <div id="tf-fatura" class="tr-fatura ${fat ? '' : 'gizli'}">${(URUNLER.fatura || []).map((u) => `<button type="button" data-fat="${esc(u)}" class="${T.fatura === u ? 'secili' : ''}">${esc(u)}</button>`).join('')}</div>
-    <div id="tf-ozet" class="tr-ozet"></div>
-    <div class="tr-iki">
-      <label class="alan"><span>Tarih</span><input id="tf-tarih" type="date" value="${esc(T.tarih || bugunS())}"></label>
-      <label class="alan"><span>Not</span><input id="tf-not" value="${esc(T.not || '')}" placeholder="İsteğe bağlı"></label>
-    </div>
-    <button class="btn ana tam">Kaydet</button>
-  </form>
-  <h2>Son Transfer ve Ödemeler</h2>
-  ${liste.length ? gunGrupla(liste, 40) : '<div class="liste"><div class="bos">Henüz transfer ya da ödeme yok.</div></div>'}`;
+  <h2>Son Transferler</h2>
+  ${liste.length ? gunGrupla(liste, 40) : '<div class="liste"><div class="bos">Henüz transfer yok.</div></div>'}`;
 }
 function baglaTransfer() {
   const T = S.tr;
-  const ayni = () => T.kaynak && T.hedef && hesapKey(T.kaynak) === hesapKey(T.hedef);
+  const git = (n) => { T.adim = n; ciz(); window.scrollTo(0, 0); if (n === 2) setTimeout(() => $('#tf-tutar')?.focus(), 60); };
+  app.querySelectorAll('[data-adim]').forEach((b) => (b.onclick = () => git(+b.dataset.adim)));
+  $('#tf').onsubmit = (e) => e.preventDefault();
+  if (T.adim === 1) {
+    // Kart seçilince hemen tutara geç
+    app.querySelectorAll('#tf-kaynak [data-odeme]').forEach((b) => (b.onclick = () => {
+      const v = b.dataset.odeme;
+      T.kaynak = v === 'nakit' ? { tip: 'nakit' } : { tip: 'kart', kartId: v };
+      if (T.hedef && hesapKey(T.hedef) === hesapKey(T.kaynak)) T.hedef = null;
+      git(2);
+    }));
+    const rotalar = trRotalar();
+    app.querySelectorAll('[data-rota]').forEach((b) => (b.onclick = () => { const [k, h] = rotalar[+b.dataset.rota]; T.kaynak = k; T.hedef = h; git(2); }));
+    return;
+  }
+  if (T.adim === 2) {
+    const inp = $('#tf-tutar');
+    inp.oninput = () => (T.tutar = inp.value);
+    const devam = () => { if (!(sayi(T.tutar) > 0)) { toast('Tutarı yaz'); inp.focus(); return; } inp.blur(); git(3); };
+    $('#tf-devam').onclick = devam;
+    inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); devam(); } };
+    setTimeout(() => inp.focus(), 60);
+    return;
+  }
+  // 3: Nereye — nakitten nakite olmaz
+  if (T.kaynak?.tip === 'nakit') $('#tf-hedef [data-odeme="nakit"]')?.remove();
   const ozet = () => {
     const k = T.kaynak?.tip === 'kart' && S.debts.find((d) => d.id === T.kaynak.kartId);
     const h = T.hedef?.tip === 'kart' && S.debts.find((d) => d.id === T.hedef.kartId);
-    const tut = sayi(T.tutar);
-    let y = '';
-    if (ayni()) y = '⚠️ Nereden ve nereye aynı olamaz';
-    else if (T.kaynak && T.hedef) {
-      const ne = T.hedef.tip === 'fatura' ? `${T.fatura || 'Fatura'} ödemesi (Faturalar giderine yazılır)` : borcluKart(h) ? `${kartKisa(h)} ${h.tur === 'kmh' ? 'ek hesap' : 'kart'} ödemesi (borçtan düşer)` : 'aktarım';
-      y = `${hesapAd(T.kaynak)} → ${T.hedef.tip === 'fatura' ? '🧾' : hesapAd(T.hedef)}${tut > 0 ? ` · ${para(tut)}` : ''} · ${ne}${k && k.tur === 'kart' ? ' · kredi kartından çekiliyor: nakit avans, kart borcu artar' : ''}`;
-    }
-    $('#tf-ozet').textContent = y;
+    if (!T.hedef) return;
+    const ne = borcluKart(h) ? `${h.tur === 'kmh' ? 'ek hesap' : 'kart'} ödemesi, borçtan düşer` : 'aktarım';
+    $('#tf-ozet').textContent = `${hesapAd(T.kaynak)} → ${hesapAd(T.hedef)} · ${para(sayi(T.tutar))} · ${ne}${k && k.tur === 'kart' ? ' · kredi kartından çekiliyor: nakit avans, kart borcu artar' : ''}`;
   };
-  odemeBagla($('#tf-kaynak'), (o) => { T.kaynak = o; ozet(); });
-  odemeBagla($('#tf-hedef'), (o) => {
-    T.hedef = o?.kartId === 'fatura' ? { tip: 'fatura' } : o;
-    $('#tf-fatura').classList.toggle('gizli', T.hedef?.tip !== 'fatura');
-    ozet();
-  });
-  $('#tf-tutar').oninput = (e) => { T.tutar = e.target.value; ozet(); };
+  odemeBagla($('#tf-hedef'), (o) => { T.hedef = o; $('#tf-son').classList.toggle('gizli', !o); ozet(); });
   $('#tf-tarih').onchange = (e) => (T.tarih = e.target.value);
   $('#tf-not').oninput = (e) => (T.not = e.target.value);
-  app.querySelectorAll('[data-fat]').forEach((b) => (b.onclick = () => {
-    T.fatura = T.fatura === b.dataset.fat ? null : b.dataset.fat;
-    app.querySelectorAll('[data-fat]').forEach((x) => x.classList.toggle('secili', x.dataset.fat === T.fatura));
-    ozet();
-  }));
-  const rotalar = trRotalar();
-  app.querySelectorAll('[data-rota]').forEach((b) => (b.onclick = () => {
-    const [k, h, f] = rotalar[+b.dataset.rota];
-    Object.assign(T, { kaynak: k, hedef: h, fatura: h.tip === 'fatura' ? f : null });
-    ciz(); $('#tf-tutar')?.focus();
-  }));
-  $('#tf').onsubmit = (e) => {
-    e.preventDefault();
+  $('#tf-kaydet').onclick = () => {
     const tutar = Math.round(sayi(T.tutar) * 100) / 100;
-    if (!(tutar > 0)) { toast('Tutar gir'); $('#tf-tutar').focus(); return; }
-    if (!T.kaynak) return toast('1 · Paranın nereden çıktığını seç');
-    if (!T.hedef) return toast('2 · Paranın nereye gittiğini seç');
-    if (ayni()) return toast('Nereden ve nereye aynı olamaz');
+    if (!(tutar > 0)) return git(2);
+    if (!T.kaynak) return git(1);
+    if (!T.hedef) return toast('Paranın gittiği kartı seç');
+    if (hesapKey(T.kaynak) === hesapKey(T.hedef)) return toast('Aynı hesaba aktarılamaz');
     document.activeElement?.blur?.();
-    aktarKaydet({ tutar, kaynak: T.kaynak, hedef: T.hedef, tarih: T.tarih || bugunS(), not: (T.not || '').trim(), fatura: T.fatura });
-    S.tr = { tarih: bugunS() };
+    aktarKaydet({ tutar, kaynak: T.kaynak, hedef: T.hedef, tarih: T.tarih || bugunS(), not: (T.not || '').trim() });
+    S.tr = { adim: 1, tarih: bugunS() };
     ciz(); window.scrollTo(0, 0);
   };
   ozet();
@@ -2488,7 +2509,7 @@ function ayarSayfa() {
     <p style="font-size:13px;color:var(--soluk);margin:8px 0 0">Otomatik: telefonun ayarına göre. Bu telefonda geçerli.</p>
   </div>
   <button class="kart satir-kart" id="butce-ac"><span style="font-size:22px">🎯</span><span style="flex:1;text-align:left"><b>Aylık Bütçeler</b><br><small style="color:var(--soluk)">Kategori başına aylık sınır, yaklaşınca uyarır</small></span><i style="font-style:normal;color:var(--soluk);font-size:22px">›</i></button>
-  <button class="kart satir-kart" data-sekme="transfer"><span style="font-size:22px">⇄</span><span style="flex:1;text-align:left"><b>Transfer &amp; Ödeme</b><br><small style="color:var(--soluk)">Kartlar arası para aktar, kart/fatura öde, nakit çek</small></span><i style="font-style:normal;color:var(--soluk);font-size:22px">›</i></button>
+  <button class="kart satir-kart" data-sekme="transfer"><span style="font-size:22px">⇄</span><span style="flex:1;text-align:left"><b>Transfer</b><br><small style="color:var(--soluk)">Hesaptan hesaba para aktar, kart öde, nakit çek</small></span><i style="font-style:normal;color:var(--soluk);font-size:22px">›</i></button>
   <button class="kart satir-kart" data-sekme="kategoriler"><span style="font-size:22px">🗂️</span><span style="flex:1;text-align:left"><b>Kategorileri Düzenle</b><br><small style="color:var(--soluk)">Ana kategori, kategori ve ürünleri ekle, sil, değiştir</small></span><i style="font-style:normal;color:var(--soluk);font-size:22px">›</i></button>
   <div class="kart">
     <b>🎤 Sesli Giriş</b> ${S.hane.geminiAnahtar ? '<span class="rozet tamam">Açık ✓</span>' : '<span class="rozet uyari">Kurulmadı</span>'}

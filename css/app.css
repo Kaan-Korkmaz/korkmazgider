@@ -686,7 +686,23 @@ body.kayitta .yazar-mik { animation: nabiz 1.1s ease-in-out infinite; }
 
 .aktar-btn { margin: 8px 4px 4px; width: calc(100% - 8px); display: flex; flex-direction: column; align-items: center; gap: 2px; font-weight: 800; }
 .aktar-btn small { color: var(--soluk); font-size: 11px; font-weight: 600; }
-.tr-form { padding: 14px 12px; }
+.tr-form { padding: 16px 12px; }
+.tr-adimlar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 4px 0 12px; }
+.tr-adimlar button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: 12px; border: 1px solid var(--cizgi); background: var(--kart); color: var(--soluk); font-size: 12px; font-weight: 700; min-width: 0; }
+.tr-adimlar button b { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--cizgi); font-size: 12px; }
+.tr-adimlar button small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--yazi, inherit); }
+.tr-adimlar button.aktif { border-color: #5b4bd6; color: #5b4bd6; }
+.tr-adimlar button.aktif b { background: #5b4bd6; color: #fff; }
+.tr-adimlar button.bitti { color: inherit; }
+.tr-adimlar button.bitti b { background: var(--gelir); color: #fff; }
+.tr-soru { font-size: 18px; font-weight: 800; margin: 0 2px 12px; }
+.tr-alt-baslik { margin: 16px 2px 8px; font-size: 13px; font-weight: 700; color: var(--soluk); }
+.tr-secilen { display: flex; align-items: center; gap: 10px; margin: 0 2px 14px; font-weight: 700; color: var(--soluk); }
+.tr-tutar { display: flex; align-items: center; gap: 8px; border: 2px solid #5b4bd6; border-radius: 14px; padding: 6px 14px; margin-bottom: 14px; }
+.tr-tutar input { flex: 1; min-width: 0; border: 0; background: transparent; font-size: 30px; font-weight: 800; padding: 6px 0; color: inherit; outline: none; }
+.tr-tutar span { font-size: 24px; font-weight: 800; color: var(--soluk); }
+.kart-mini .ana-yildiz { position: absolute; right: 7px; top: 5px; font-style: normal; font-size: 13px; color: #ffd54a; text-shadow: 0 1px 2px rgba(0,0,0,.35); z-index: 1; }
+
 .tr-rotalar { display: grid; gap: 8px; margin-bottom: 14px; }
 .tr-rotalar button { display: flex; align-items: center; gap: 8px; padding: 11px 12px; border-radius: 14px; background: var(--kart); border: 1px solid var(--cizgi); font-weight: 700; font-size: 14px; text-align: left; }
 .tr-rotalar button span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
