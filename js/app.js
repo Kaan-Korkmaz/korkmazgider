@@ -10,7 +10,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, AKIS, grupBul, kategoriAyarUygula, kategoriAyarKopya, urunAnahtar, urunTekille } from './parser.js';
 
-const SURUM = '2.9.3';
+const SURUM = '2.9.4';
 
 // ---------- Tema (gece modu) ----------
 function temaAl() { try { return localStorage.getItem('kg-tema') || 'otomatik'; } catch { return 'otomatik'; } }
@@ -90,6 +90,7 @@ function halka(dilimler, boy = 120, kalin = 16, ortaUst = '', ortaAlt = '') {
   </svg>`;
 }
 const IKON = {
+  kamera: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>',
   notlar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>',
   ana: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/></svg>',
   rapor: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg>',
@@ -1107,10 +1108,15 @@ function notlarSayfa() {
   return `<div class="ust"><h1 style="flex:1">${liste ? 'Alışveriş Listesi' : 'Notlarım'}</h1>${ayarBtn()}</div>
   <div class="sekmeler iki-sekme"><button data-nsekme="notlar" class="${liste ? '' : 'aktif'}">📝 Notlarım</button><button data-nsekme="liste" class="${liste ? 'aktif' : ''}">🛒 Alışveriş Listesi${al.filter((x) => !x.alindi).length ? ` <small>${al.filter((x) => !x.alindi).length}</small>` : ''}</button></div>
   ${liste ? `
-  <div class="giris" style="margin-bottom:8px"><input id="al-yeni" placeholder="Ne alınacak? Örn: Süt" autocomplete="off" enterkeyhint="done"><button class="ekle" id="al-ekle">Ekle</button></div>
-  <label class="btn tam foto-btn">📷 Fotoğraftan Ekle <small>liste, not, ekran görüntüsü</small><input type="file" id="al-foto" accept="image/*" hidden></label>
   <div class="liste">${al.length ? al.map((x) => `<div class="al-satir ${x.alindi ? 'alindi' : ''}"><button class="al-tik" data-al="${x.id}"><span>${x.alindi ? '✓' : ''}</span>${esc(x.ad)}</button><button class="al-sil" data-alsil="${x.id}" aria-label="Sil">✕</button></div>`).join('') : '<div class="bos">Liste boş. Eklediğin her şey ikinizde de görünür.</div>'}</div>
-  ${al.some((x) => x.alindi) ? '<button class="btn tam" id="al-temizle" style="margin-top:12px">Alınanları Temizle</button>' : ''}`
+  ${al.some((x) => x.alindi) ? '<button class="btn tam" id="al-temizle" style="margin-top:12px">Alınanları Temizle</button>' : ''}
+  <div class="yazar" id="yazar">
+    <div class="yazar-kutu">
+      <label class="yazar-mik yazar-foto" aria-label="Fotoğraftan ekle">${IKON.kamera}<input type="file" id="al-foto" accept="image/*" hidden></label>
+      <input id="al-yeni" placeholder="Ne alınacak? Örn: Süt" autocomplete="off" enterkeyhint="send">
+      <button class="yazar-gonder" id="al-ekle" aria-label="Ekle">${IKON.gonder}</button>
+    </div>
+  </div>`
   : `
   <div class="kart not-yaz"><textarea id="not-yeni" rows="3" placeholder="Not yaz… (ikinizde de görünür)"></textarea><button class="btn ana tam" id="not-ekle">Kaydet</button></div>
   ${notlar.length ? notlar.map((n) => `<button class="kart not-kart" data-not="${n.id}"><span class="not-kim" title="${esc(kisiAdi(n.ekleyen))}">${/^gül/i.test(S.hane.names?.[n.ekleyen] || '') ? '👩' : '👨'}</span><p>${esc(n.metin)}</p><small class="not-tarih">${n.zaman ? new Date(n.zaman).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' }) : ''}</small></button>`).join('') : '<div class="liste"><div class="bos">Henüz not yok.</div></div>'}`}`;
@@ -1131,6 +1137,8 @@ function baglaNotlar() {
       setTimeout(() => $('#al-yeni')?.focus(), 30);
     };
     $('#al-ekle').onclick = ekle;
+    const dolu = () => $('#al-ekle')?.classList.toggle('dolu', !!inp.value.trim());
+    inp.addEventListener('input', dolu); dolu();
     inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); ekle(); } };
     app.querySelectorAll('[data-al]').forEach((b) => (b.onclick = () => kaydet('alisveris', (S.hane.alisveris || []).map((x) => (x.id === b.dataset.al ? { ...x, alindi: !x.alindi } : x)))));
     app.querySelectorAll('[data-alsil]').forEach((b) => (b.onclick = () => kaydet('alisveris', (S.hane.alisveris || []).filter((x) => x.id !== b.dataset.alsil))));
