@@ -10,7 +10,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, AKIS, grupBul, kategoriAyarUygula, kategoriAyarKopya, urunAnahtar, urunTekille } from './parser.js';
 
-const SURUM = '2.15.0';
+const SURUM = '2.16.0';
 
 // ---------- Tema (gece modu) ----------
 function temaAl() { try { return localStorage.getItem('kg-tema') || 'otomatik'; } catch { return 'otomatik'; } }
@@ -493,7 +493,9 @@ function ciz(guncelleme = false) {
   const koru = ['not-yeni', 'al-yeni', 'cn-yeni', 'cn-duz', 'on-para', 'on-kalsin'].map((id) => { const el = document.getElementById(id); return el && [id, el.value, document.activeElement === el]; }).filter(Boolean);
   const kayma = window.scrollY;
   const sayfalar = { ana: anaSayfa, kayitlar: kayitlarSayfa, rapor: raporSayfa, kartlar: cuzdanSayfa, notlar: notlarSayfa, kapanis: kapanisSayfa, ayar: ayarSayfa, kategoriler: kategorilerSayfa, transfer: transferSayfa, claude: claudeSayfa, butce: butceSayfa };
+  const acikDetay = new Set([...app.querySelectorAll('details[open][data-ac]')].map((d) => d.dataset.ac));
   app.innerHTML = `<div class="sayfa">${navigator.onLine ? '' : '<div class="cevrimdisi">Çevrimdışı — kayıtlar internet gelince gönderilecek</div>'}${sayfalar[S.sekme]()}</div>${menu()}`;
+  if (acikDetay.size) app.querySelectorAll('details[data-ac]').forEach((d) => { if (acikDetay.has(d.dataset.ac)) d.open = true; });
   baglaGenel();
   if (S.sekme === 'ana') { if (S.ekle.adim === 'grup') baglaAna(yazi, odak); baglaEkle(); }
   if (S.sekme === 'kayitlar') baglaKayitlar();
@@ -533,8 +535,18 @@ function menu() {
     : `<button data-sekme="${id}" class="${S.sekme === id ? 'aktif' : ''}">${IKON[id]}${ad}</button>`).join('')}</nav>
 `;
 }
+// Sayfa geçişi. Geri dönüşte ve alt menü sekmelerinde sayfa kaldığı yerden açılır; ileri giderken (Ay Sonu, Kategoriler…) en üstten.
+const KONUM = {};
+const MENU_SEKME = ['notlar', 'kayitlar', 'ana', 'rapor', 'kartlar'];
+function sekmeGit(hedef, geri = false) {
+  const ayni = hedef === S.sekme;
+  KONUM[S.sekme] = window.scrollY;
+  if (hedef === 'ana') S.ekle = { adim: 'grup' };
+  S.sekme = hedef; ciz();
+  window.scrollTo(0, !ayni && (geri || MENU_SEKME.includes(hedef)) ? (KONUM[hedef] || 0) : 0);
+}
 function baglaGenel() {
-  app.querySelectorAll('[data-sekme]').forEach((b) => (b.onclick = () => { if (b.dataset.sekme === 'ana') S.ekle = { adim: 'grup' }; S.sekme = b.dataset.sekme; ciz(); window.scrollTo(0, 0); }));
+  app.querySelectorAll('[data-sekme]').forEach((b) => (b.onclick = () => { if (b.dataset.ayarDon) S.ayarDonus = S.sekme; sekmeGit(b.dataset.sekme, b.classList.contains('geri-btn')); }));
   mikBagla($('#menu-mik'));
   mikBagla($('#yazar-mik'));
   app.querySelectorAll('[data-tx]').forEach((b) => (b.onclick = () => kayitSheet(S.tx.find((t) => t.id === b.dataset.tx))));
@@ -1015,7 +1027,7 @@ function kimleBagla(kok, al) {
 
 function baglaEkle() {
   const E = S.ekle;
-  const git = (yeni) => { S.ekle = { ...E, ...yeni }; ciz(); window.scrollTo(0, 0); };
+  const git = (yeni) => { if (E.adim === 'grup') KONUM.anaGrup = window.scrollY; S.ekle = { ...E, ...yeni }; ciz(); window.scrollTo(0, S.ekle.adim === 'grup' ? (KONUM.anaGrup || 0) : 0); };
   $('#geri-adim')?.addEventListener('click', () => {
     const g = GRUPLAR.find((x) => x.id === E.grup);
     if (E.adim === 'tutar' && g && g.alt.length > 1 && !E.sondan) git({ adim: 'kat', kat: null, secim: null, kimle: null });
@@ -1578,7 +1590,7 @@ function raporSayfa() {
   <h2>Kategoriler</h2>
   ${katlar.length ? `<div class="kart halka-kart">${halka(katlar.map(([id, v]) => ({ v, renk: katRenk(id) })), 132, 18, paraF.format(Math.round(T.gider)), '₺ gider')}
     <div class="liste-k">${katlar.slice(0, 6).map(([id, v]) => `<div><i style="background:${katRenk(id)}"></i><span>${esc(kategori(id).ad)}</span><b>%${((v / T.gider) * 100).toFixed(0)}</b></div>`).join('')}</div></div>
-  <div class="kart kat-detay">${katlar.map(([id, v]) => `<details><summary class="cubuk-satir">${katIkon(id, 'ik')}
+  <div class="kart kat-detay">${katlar.map(([id, v]) => `<details data-ac="kat-${id}"><summary class="cubuk-satir">${katIkon(id, 'ik')}
     <div><div class="ad"><span>${esc(kategori(id).ad)}</span><span>%${((v / T.gider) * 100).toFixed(0)}</span></div><div class="cubuk"><i style="width:${(v / maks) * 100}%;background:${katRenk(id)}"></i></div></div>
     <span class="t">${para(v)}</span></summary>
     <div class="kalemler">${kalemler(liste, id).map((k) => `<div><span>${esc(k.ad)} <small>${k.adet} kez</small></span><b>${para(k.top)}</b></div>`).join('')}</div></details>`).join('')}</div>
@@ -1621,7 +1633,7 @@ function odemeOzet(liste) {
     const o = m.get(k); o.top += t.tutar; o.kat.set(t.kategori, (o.kat.get(t.kategori) || 0) + t.tutar);
   }
   const ad = (k) => { if (k === 'nakit') return ['💵 Nakit', '#14a564']; if (k === 'yok') return ['Seçilmemiş (kontrol et)', '#9aa0b4']; const d = S.debts.find((x) => x.id === k); return [d ? kartKisa(d) : 'Silinmiş kart', d ? kartRenk(d) : '#9aa0b4']; };
-  return `<h2>Nasıl Ödendi <small>dokun: hangi kategori</small></h2><div class="kart kat-detay">${[...m].sort((a, b) => b[1].top - a[1].top).map(([k, o]) => { const [a, rk] = ad(k); return `<details><summary class="cubuk-satir"><span class="ik" style="background:${rk}22;color:${rk}">${k === 'nakit' ? '💵' : k === 'yok' ? '?' : '💳'}</span>
+  return `<h2>Nasıl Ödendi <small>dokun: hangi kategori</small></h2><div class="kart kat-detay">${[...m].sort((a, b) => b[1].top - a[1].top).map(([k, o]) => { const [a, rk] = ad(k); return `<details data-ac="od-${k}"><summary class="cubuk-satir"><span class="ik" style="background:${rk}22;color:${rk}">${k === 'nakit' ? '💵' : k === 'yok' ? '?' : '💳'}</span>
     <div><div class="ad"><span>${esc(a)}</span><span>%${((o.top / top) * 100).toFixed(0)}</span></div><div class="cubuk"><i style="width:${(o.top / top) * 100}%;background:${rk}"></i></div></div><span class="t">${para(o.top)}</span></summary>
     <div class="kalemler">${[...o.kat].sort((x, y) => y[1] - x[1]).map(([kid, v]) => `<div><span>${kategori(kid).ikon} ${esc(kategori(kid).ad)}</span><b>${para(v)}</b></div>`).join('')}</div></details>`; }).join('')}</div>`;
 }
@@ -1742,7 +1754,7 @@ function odemeDurum(o) {
   const yazi = f < 0 ? `${-f} gün gecikti` : f === 0 ? 'Bugün' : f === 1 ? 'Yarın' : `${f} gün kaldı`;
   return `<span class="rozet ${f < 0 ? 'gecti' : f <= 5 ? 'uyari' : ''}">${yazi}</span>`;
 }
-const ayarBtn = () => `<button class="ust-ikon" data-sekme="ayar" aria-label="Ayarlar">${IKON.ayar}</button>`;
+const ayarBtn = () => `<button class="ust-ikon" data-sekme="ayar" data-ayar-don="1" aria-label="Ayarlar">${IKON.ayar}</button>`;
 
 // ----- Üyelikler -----
 function uyelikSayfa() {
@@ -2538,12 +2550,12 @@ function claudeSayfa() {
 function baglaClaude() {
   const kaydetC = (dizi) => { S.hane.claudeNotlar = dizi; yaz(updateDoc(hRef(), { claudeNotlar: dizi })); ciz(true); };
   if (S.cnDuz) {
-    const kapat = () => { S.cnDuz = null; ciz(); };
+    const kapat = () => { S.cnDuz = null; ciz(); window.scrollTo(0, KONUM.cnListe || 0); };
     $('#cn-geri').onclick = kapat; $('#cn-vazgec').onclick = kapat;
     $('#cn-kaydet').onclick = () => {
       const metin = $('#cn-duz').value.trim(); if (!metin) return;
       const id = S.cnDuz; S.cnDuz = null;
-      kaydetC((S.hane.claudeNotlar || []).map((x) => (x.id === id ? { ...x, metin, duzenleyen: S.user.uid } : x))); toast('Kaydedildi');
+      kaydetC((S.hane.claudeNotlar || []).map((x) => (x.id === id ? { ...x, metin, duzenleyen: S.user.uid } : x))); window.scrollTo(0, KONUM.cnListe || 0); toast('Kaydedildi');
     };
     return;
   }
@@ -2560,14 +2572,14 @@ function baglaClaude() {
     if (!b.dataset.emin) { b.dataset.emin = '1'; b.textContent = 'Sil?'; b.style.color = 'var(--gider)'; b.style.fontWeight = '700'; return; }
     kaydetC((S.hane.claudeNotlar || []).filter((x) => x.id !== b.dataset.cnsil)); toast('Madde silindi');
   }));
-  app.querySelectorAll('[data-cn]').forEach((b) => (b.onclick = () => { S.cnDuz = b.dataset.cn; ciz(); window.scrollTo(0, 0); }));
+  app.querySelectorAll('[data-cn]').forEach((b) => (b.onclick = () => { KONUM.cnListe = window.scrollY; S.cnDuz = b.dataset.cn; ciz(); window.scrollTo(0, 0); }));
 }
 
 function ayarSayfa() {
   const link = `${location.origin}${location.pathname}?katil=${S.hid}`;
   const dolu = (S.hane.members || []).length >= 2;
   return `
-  <div class="ust"><button class="geri-btn" data-sekme="ana" aria-label="Geri">${IKON.geri}</button><h1>Ayarlar</h1></div>
+  <div class="ust"><button class="geri-btn" data-sekme="${S.ayarDonus || 'ana'}" aria-label="Geri">${IKON.geri}</button><h1>Ayarlar</h1></div>
   <button class="btn ana tam" id="guncelle" style="margin-bottom:12px">🔄 Uygulamayı Güncelle <small style="opacity:.75;font-weight:600">(şu an v${SURUM})</small></button>
   <button class="kart satir-kart" id="claude-ac" data-sekme="claude"><span style="font-size:22px">🤖</span><span style="flex:1;text-align:left"><b>Claude Notları</b>${(S.hane.claudeNotlar || []).filter((x) => !x.yapildi).length ? ` <span class="rozet uyari">${(S.hane.claudeNotlar || []).filter((x) => !x.yapildi).length} bekliyor</span>` : ''}<br><small style="color:var(--soluk)">Uygulamaya eklenmesini istediğin özellikler, Claude buradan okuyup yapar</small></span><i style="font-style:normal;color:var(--soluk);font-size:22px">›</i></button>
   <div class="kart">
@@ -2686,42 +2698,68 @@ function baglaAyar() {
 function geriHedef() {
   if (!$('#sheet').hidden) return () => sheetKapat();
   if (S.sekme === 'ana' && S.ekle.adim !== 'grup') return () => $('#geri-adim')?.click();
-  if (S.sekme === 'kategoriler' || S.sekme === 'butce') return () => { S.sekme = 'ayar'; ciz(); window.scrollTo(0, 0); };
-  if (S.sekme === 'claude') return () => { if (S.cnDuz) S.cnDuz = null; else S.sekme = 'ayar'; ciz(); window.scrollTo(0, 0); };
-  if (S.sekme === 'kapanis' || S.sekme === 'transfer') return () => { S.sekme = 'kartlar'; ciz(); window.scrollTo(0, 0); };
-  if (S.sekme === 'ayar') return () => { S.sekme = 'ana'; S.ekle = { adim: 'grup' }; ciz(); window.scrollTo(0, 0); };
+  if (S.sekme === 'kategoriler' || S.sekme === 'butce') return () => sekmeGit('ayar', true);
+  if (S.sekme === 'claude') return () => { if (S.cnDuz) { S.cnDuz = null; ciz(); window.scrollTo(0, KONUM.cnListe || 0); } else sekmeGit('ayar', true); };
+  if (S.sekme === 'kapanis' || S.sekme === 'transfer') return () => sekmeGit('kartlar', true);
+  if (S.sekme === 'ayar') return () => sekmeGit(S.ayarDonus || 'ana', true);
   return null;
 }
 (() => {
-  const ok = document.createElement('div');
-  ok.className = 'geri-ok'; ok.innerHTML = IKON.geri; document.body.appendChild(ok);
-  let x0 = 0, y0 = 0, dx = 0, durum = null, hedef = null; // durum: null | 'x' | 'iptal'
-  const ESIK = 80;
+  let x0 = 0, y0 = 0, t0 = 0, dx = 0, durum = null, hedef = null, sheette = false, els = []; // durum: null | 'x' | 'iptal'
+  const ESIK = () => Math.min(120, innerWidth * 0.3);
+  const ogeler = () => {
+    if (sheette) return [$('#sheet')];
+    const sayfa = app.querySelector('.sayfa');
+    return sayfa ? [...sayfa.children] : []; // tek tek kaydırılır: alttaki sabit yazı çubuğu yerinden oynamasın
+  };
+  const uygula = (x, gecis) => {
+    for (const el of els) { el.style.transition = gecis || 'none'; el.style.transform = x ? `translate3d(${x}px,0,0)` : ''; }
+    if (sheette) $('#sheet-arka').style.opacity = String(Math.max(0, 1 - x / innerWidth));
+  };
+  const temizle = (liste) => liste.forEach((el) => { el.style.transition = ''; el.style.transform = ''; el.style.boxShadow = ''; });
   document.addEventListener('touchstart', (e) => {
-    durum = null; dx = 0; hedef = null;
+    durum = null; dx = 0; hedef = null; els = [];
     if (e.touches.length !== 1 || !S.hane || BASILI || KAYIT) { durum = 'iptal'; return; }
-    if (e.target.closest?.('.kaydir, input[type=range], .yatay-kaydir, .odeme-secim, .hizli-cipler')) { durum = 'iptal'; return; }
+    if (e.target.closest?.('.kaydir, input[type=range], .yatay-kaydir, .odeme-secim, .hizli-cipler, .tr-rotalar')) { durum = 'iptal'; return; }
     hedef = geriHedef();
     if (!hedef) { durum = 'iptal'; return; }
-    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY;
+    sheette = !$('#sheet').hidden;
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = performance.now();
   }, { passive: true, capture: true });
   document.addEventListener('touchmove', (e) => {
     if (durum === 'iptal' || !hedef) return;
     const mx = e.touches[0].clientX - x0, my = e.touches[0].clientY - y0;
     if (!durum) {
       if (Math.abs(mx) < 10 && Math.abs(my) < 10) return;
-      if (mx > 0 && Math.abs(mx) > Math.abs(my) * 1.6) durum = 'x'; else { durum = 'iptal'; return; }
+      if (mx > 0 && Math.abs(mx) > Math.abs(my) * 1.4) { durum = 'x'; els = ogeler(); document.activeElement?.blur?.(); if (!sheette) els.forEach((el) => (el.style.boxShadow = '-10px 0 24px rgba(0,0,0,.10)')); }
+      else { durum = 'iptal'; return; }
     }
+    if (e.cancelable) e.preventDefault();
     dx = Math.max(0, mx);
-    const p = Math.min(1, dx / ESIK);
-    ok.style.transform = `translate(${Math.min(dx, ESIK) * 0.6 - 40}px, -50%) scale(${0.6 + p * 0.4})`;
-    ok.style.opacity = String(p);
-    ok.classList.toggle('hazir', dx >= ESIK);
-  }, { passive: true, capture: true });
+    uygula(dx);
+  }, { passive: false, capture: true });
   const bitir = () => {
-    if (durum === 'x' && hedef && dx >= ESIK) { document.activeElement?.blur?.(); hedef(); }
-    durum = null; hedef = null; dx = 0;
-    ok.style.opacity = '0'; ok.style.transform = 'translate(-40px, -50%) scale(.6)'; ok.classList.remove('hazir');
+    if (durum !== 'x' || !hedef) { durum = null; hedef = null; return; }
+    const hiz = dx / Math.max(1, performance.now() - t0);
+    const git = dx >= ESIK() || (hiz > 0.5 && dx > 30);
+    const h = hedef, liste = els, sh = sheette;
+    durum = null; hedef = null; els = [];
+    if (!git) { uygula(0, 'transform .25s cubic-bezier(.2,.9,.3,1)'); setTimeout(() => temizle(liste), 260); return; }
+    // Bırakınca sayfa sağa atılır, önceki sayfa soldan hafifçe kayarak gelir
+    liste.forEach((el) => { el.style.transition = 'transform .22s cubic-bezier(.3,.7,.4,1)'; el.style.transform = `translate3d(${innerWidth}px,0,0)`; });
+    if (sh) $('#sheet-arka').style.transition = 'opacity .22s';
+    setTimeout(() => {
+      temizle(liste);
+      if (sh) $('#sheet-arka').style.transition = '';
+      h();
+      if (sh) return;
+      const yeni = [...(app.querySelector('.sayfa')?.children || [])];
+      yeni.forEach((el) => { el.style.transition = 'none'; el.style.transform = 'translate3d(-28%,0,0)'; el.style.opacity = '.6'; });
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        yeni.forEach((el) => { el.style.transition = 'transform .28s cubic-bezier(.2,.9,.3,1), opacity .28s'; el.style.transform = ''; el.style.opacity = ''; });
+        setTimeout(() => yeni.forEach((el) => { el.style.transition = ''; }), 300);
+      }));
+    }, 210);
   };
   document.addEventListener('touchend', bitir, { capture: true });
   document.addEventListener('touchcancel', bitir, { capture: true });
