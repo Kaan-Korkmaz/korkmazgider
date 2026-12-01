@@ -10,7 +10,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, AKIS, grupBul, kategoriAyarUygula, kategoriAyarKopya, urunAnahtar, urunTekille } from './parser.js';
 
-const SURUM = '2.17.1';
+const SURUM = '2.18.0';
 
 // ---------- Tema (gece modu) ----------
 function temaAl() { try { return localStorage.getItem('kg-tema') || 'otomatik'; } catch { return 'otomatik'; } }
@@ -1302,8 +1302,13 @@ function notlarSayfa() {
     </div>
   </div>`
   : `
-  <div class="kart not-yaz"><textarea id="not-yeni" rows="3" placeholder="Not yaz… (ikinizde de görünür)"></textarea><button class="btn ana tam" id="not-ekle">Kaydet</button></div>
-  ${notlar.length ? notlar.map((n) => `<button class="kart not-kart" data-not="${n.id}"><span class="not-kim" title="${esc(kisiAdi(n.ekleyen))}">${/^gül/i.test(S.hane.names?.[n.ekleyen] || '') ? '👩' : '👨'}</span><p>${esc(n.metin)}</p><small class="not-tarih">${n.zaman ? new Date(n.zaman).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' }) : ''}</small></button>`).join('') : '<div class="liste"><div class="bos">Henüz not yok.</div></div>'}`}`;
+  ${notlar.length ? notlar.map((n) => `<button class="kart not-kart" data-not="${n.id}"><span class="not-kim" title="${esc(kisiAdi(n.ekleyen))}">${/^gül/i.test(S.hane.names?.[n.ekleyen] || '') ? '👩' : '👨'}</span><p>${esc(n.metin)}</p><small class="not-tarih">${n.zaman ? new Date(n.zaman).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' }) : ''}</small></button>`).join('') : '<div class="liste"><div class="bos">Henüz not yok. Alttan yaz, ikinizde de görünür.</div></div>'}
+  <div class="yazar" id="yazar">
+    <div class="yazar-kutu not-kutu">
+      <textarea id="not-yeni" rows="1" placeholder="Not yaz… ikinizde de görünür"></textarea>
+      <button class="yazar-gonder" id="not-ekle" aria-label="Kaydet">${IKON.gonder}</button>
+    </div>
+  </div>`}`;
 }
 function baglaNotlar() {
   app.querySelectorAll('[data-nsekme]').forEach((b) => (b.onclick = () => { S.notSekme = b.dataset.nsekme; ciz(); window.scrollTo(0, 0); }));
@@ -1355,9 +1360,12 @@ function baglaNotlar() {
     };
     return;
   }
+  const nt = $('#not-yeni');
+  const boyla = () => { nt.style.height = 'auto'; nt.style.height = Math.min(140, nt.scrollHeight) + 'px'; $('#not-ekle')?.classList.toggle('dolu', !!nt.value.trim()); };
+  nt.addEventListener('input', boyla); boyla();
   $('#not-ekle').onclick = () => {
-    const metin = $('#not-yeni').value.trim(); if (!metin) { $('#not-yeni').focus(); return; }
-    $('#not-yeni').value = '';
+    const metin = nt.value.trim(); if (!metin) { nt.focus(); return; }
+    nt.value = ''; boyla(); nt.blur(); window.scrollTo(0, 0);
     kaydet('notlar', [...(S.hane.notlar || []), { id: yeniId(), metin, zaman: Date.now(), ekleyen: S.user.uid }]);
     toast('Not kaydedildi');
   };

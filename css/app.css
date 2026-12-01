@@ -744,3 +744,9 @@ body.klavye-acik .sheet { bottom: var(--klavye); max-height: calc(var(--vvh, 100
 .fis-satir .fs-sil { color: var(--soluk); padding: 6px; }
 .fis-kalan { margin: 10px 2px 4px; font-size: 14.5px; }
 .fis-adet { font-weight: 600; color: var(--soluk); font-size: 12px; }
+
+/* v2.18 — Not yazma çubuğu altta sabit; alınan ürün kırmızı çizili */
+.not-kutu { align-items: flex-end; padding-left: 14px; }
+.not-kutu textarea { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: 17px; padding: 10px 4px; resize: none; line-height: 1.35; max-height: 140px; color: var(--yazi); }
+.al-satir.alindi .al-tik { color: var(--soluk); text-decoration: line-through; text-decoration-color: var(--gider); text-decoration-thickness: 2px; }
+.al-satir.alindi .al-tik span { text-decoration: none; }
