@@ -10,7 +10,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, AKIS, grupBul, kategoriAyarUygula, kategoriAyarKopya, urunAnahtar, urunTekille } from './parser.js';
 
-const SURUM = '2.18.1';
+const SURUM = '2.18.2';
 
 // ---------- Tema (gece modu) ----------
 function temaAl() { try { return localStorage.getItem('kg-tema') || 'otomatik'; } catch { return 'otomatik'; } }
@@ -864,7 +864,9 @@ const anaHesap = () => { const id = anaHesapId(); return id ? { tip: 'kart', kar
 const odemeKartlari = () => {
   const uyeler = S.hane?.members || [];
   const sira = (d) => { const i = uyeler.indexOf(kartSahip(d)); return i < 0 ? 9 : i; };
-  return S.debts.filter((d) => ['kart', 'kmh', 'banka', 'yemek'].includes(d.tur)).sort((a, b) => sira(a) - sira(b) || (anaMi(a) ? 0 : 1) - (anaMi(b) ? 0 : 1) || (a.tur === 'kart' ? 0 : 1) - (b.tur === 'kart' ? 0 : 1));
+  // Kullanıcının istediği sıra: Nakit → ana hesap → Finans (kırmızı kart) → diğerleri (kredi kartları önce)
+  const once = (d) => (anaMi(d) ? 0 : /finans/i.test(`${d.banka} ${d.kisa || ''}`) ? 1 : 2);
+  return S.debts.filter((d) => ['kart', 'kmh', 'banka', 'yemek'].includes(d.tur)).sort((a, b) => sira(a) - sira(b) || once(a) - once(b) || (a.tur === 'kart' ? 0 : 1) - (b.tur === 'kart' ? 0 : 1));
 };
 // Varsayılan renkler: [anahtar kelime, kredi kartı rengi, ek hesap/banka kartı rengi]
 const BANKA_RENK = [['garanti', '#8a9099', '#1f8a4c'], ['finans', '#d62839', '#d62839'], ['qnb', '#d62839', '#d62839'], ['ziraat', '#f26b6b', '#f26b6b'],
@@ -917,7 +919,7 @@ function odemeSecim(sec, secenek = {}) {
   if (secenek.yemek) return `<div class="odeme-grup"><div class="odeme-kisi">🍽️ Yemek Kartları</div><div class="odeme-secim">${yemekler.map(btn).join('') || '<span class="ipucu">Önce Kartlarım → + Kart Ekle → Tür: Yemek Kartı</span>'}</div></div>`;
   return `<div class="odeme-grup">${satirlar.map(([ad, l], i) => (i === 0 || l.length) ? `
     <div class="odeme-kisi">${esc(ad)}</div>
-    <div class="odeme-secim">${i === 0 ? `<button type="button" data-odeme="nakit" class="nakit ${id === 'nakit' ? 'secili' : ''}"><span class="kart-mini nakit-mini"><b>💵 Nakit</b></span></button>` : ''}${l.map(btn).join('')}</div>` : '').join('')}
+    <div class="odeme-secim${i === 0 && l.length + 1 > 3 ? ' iki-sira' : ''}" ${i === 0 && l.length + 1 > 3 ? `style="--sutun:${Math.ceil((l.length + 1) / 2)}"` : ''}>${i === 0 ? `<button type="button" data-odeme="nakit" class="nakit ${id === 'nakit' ? 'secili' : ''}"><span class="kart-mini nakit-mini"><b>💵 Nakit</b></span></button>` : ''}${l.map(btn).join('')}</div>` : '').join('')}
     ${yemekler.length ? `<div class="odeme-kisi">🍽️ Yemek Kartları</div><div class="odeme-secim">${yemekler.map(btn).join('')}</div>` : ''}
   </div>`;
 }
