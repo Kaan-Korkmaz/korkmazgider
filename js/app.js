@@ -10,7 +10,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, AKIS, grupBul, kategoriAyarUygula, kategoriAyarKopya, urunAnahtar, urunTekille } from './parser.js';
 
-const SURUM = '2.14.0';
+const SURUM = '2.14.1';
 
 // ---------- Tema (gece modu) ----------
 function temaAl() { try { return localStorage.getItem('kg-tema') || 'otomatik'; } catch { return 'otomatik'; } }
@@ -468,15 +468,16 @@ function ciz(guncelleme = false) {
   // Transfer formuna yazarken gelen güncelleme klavyeyi kapatmasın
   if (guncelleme && S.sekme === 'transfer' && document.activeElement?.closest?.('#tf')) return;
   // Not / alışveriş yazarken gelen güncelleme yazıyı silmesin
-  const koru = ['not-yeni', 'al-yeni', 'on-para', 'on-kalsin'].map((id) => { const el = document.getElementById(id); return el && [id, el.value, document.activeElement === el]; }).filter(Boolean);
+  const koru = ['not-yeni', 'al-yeni', 'cn-yeni', 'cn-duz', 'on-para', 'on-kalsin'].map((id) => { const el = document.getElementById(id); return el && [id, el.value, document.activeElement === el]; }).filter(Boolean);
   const kayma = window.scrollY;
-  const sayfalar = { ana: anaSayfa, kayitlar: kayitlarSayfa, rapor: raporSayfa, kartlar: cuzdanSayfa, notlar: notlarSayfa, kapanis: kapanisSayfa, ayar: ayarSayfa, kategoriler: kategorilerSayfa, transfer: transferSayfa };
+  const sayfalar = { ana: anaSayfa, kayitlar: kayitlarSayfa, rapor: raporSayfa, kartlar: cuzdanSayfa, notlar: notlarSayfa, kapanis: kapanisSayfa, ayar: ayarSayfa, kategoriler: kategorilerSayfa, transfer: transferSayfa, claude: claudeSayfa };
   app.innerHTML = `<div class="sayfa">${navigator.onLine ? '' : '<div class="cevrimdisi">Çevrimdışı — kayıtlar internet gelince gönderilecek</div>'}${sayfalar[S.sekme]()}</div>${menu()}`;
   baglaGenel();
   if (S.sekme === 'ana') { if (S.ekle.adim === 'grup') baglaAna(yazi, odak); baglaEkle(); }
   if (S.sekme === 'kayitlar') baglaKayitlar();
   if (S.sekme === 'kategoriler') baglaKategoriler();
   if (S.sekme === 'transfer') baglaTransfer();
+  if (S.sekme === 'claude') baglaClaude();
   if (S.sekme === 'rapor') baglaRapor();
   if (S.sekme === 'kartlar') baglaCuzdan();
   if (S.sekme === 'notlar') baglaNotlar();
@@ -2487,44 +2488,48 @@ function katSheet(id, grupId) {
 
 // ----- Ayarlar -----
 // Claude Notları: kullanıcının uygulama için istediği geliştirmeler (hane.claudeNotlar). Claude ~/.korkmazgider/oku.mjs claude ile okur.
-function claudeSheet() {
-  const liste = () => [...(S.hane.claudeNotlar || [])].sort((a, b) => (a.yapildi ? 1 : 0) - (b.yapildi ? 1 : 0) || (a.zaman || 0) - (b.zaman || 0));
-  const kaydetC = (dizi) => { S.hane.claudeNotlar = dizi; yaz(updateDoc(hRef(), { claudeNotlar: dizi })); ciz(true); };
-  const gorunum = () => {
-    const l = liste(); let no = 0;
-    return `<h3>🤖 Claude Notları</h3>
-    <p style="font-size:13.5px;color:var(--soluk);margin:-4px 0 12px">Uygulamaya eklenmesini istediğin her şeyi madde madde yaz. Claude'a "Claude notlarına bak, yap" demen yeter.</p>
-    <textarea id="cn-yeni" rows="3" class="not-alan" placeholder="Örn: Rapor sayfasına geçen ayla karşılaştırma ekle"></textarea>
+function claudeSayfa() {
+  const l = [...(S.hane.claudeNotlar || [])].sort((a, b) => (a.yapildi ? 1 : 0) - (b.yapildi ? 1 : 0) || (a.zaman || 0) - (b.zaman || 0));
+  const bek = l.filter((x) => !x.yapildi).length; let no = 0;
+  const duz = l.find((x) => x.id === S.cnDuz);
+  if (duz) return `<div class="ust"><button class="geri-btn" id="cn-geri" aria-label="Geri">${IKON.geri}</button><h1>Maddeyi Düzenle</h1></div>
+  <div class="kart"><textarea id="cn-duz" rows="8" class="not-alan">${esc(duz.metin)}</textarea>
+  <button class="btn ana tam" id="cn-kaydet" style="margin-top:12px">Kaydet</button><button class="btn tam" id="cn-vazgec" style="margin-top:8px">Vazgeç</button></div>`;
+  return `<div class="ust"><button class="geri-btn" data-sekme="ayar" aria-label="Geri">${IKON.geri}</button><div style="flex:1"><h1>🤖 Claude Notları</h1><div class="alt">${bek ? `${bek} madde bekliyor` : 'Uygulamaya eklenecek geliştirmeler'}</div></div></div>
+  <div class="kart">
+    <p style="font-size:14px;color:var(--soluk);margin:0 0 10px">Uygulamaya eklenmesini istediğin her şeyi madde madde yaz. Claude'a "Claude notlarına bak, yap" demen yeter.</p>
+    <textarea id="cn-yeni" rows="4" class="not-alan" placeholder="Örn: Rapor sayfasına geçen ayla karşılaştırma ekle"></textarea>
     <button class="btn ana tam" id="cn-ekle" style="margin-top:10px">+ Madde Ekle</button>
-    <div class="liste" style="margin-top:14px">${l.length ? l.map((x) => `<div class="al-satir ${x.yapildi ? 'alindi' : ''}"><button class="al-tik" data-cntik="${x.id}" aria-label="Yapıldı"><span>${x.yapildi ? '✓' : ''}</span></button><button class="cn-metin" data-cn="${x.id}">${x.yapildi ? '' : `<b>${++no}.</b> `}${esc(x.metin)}</button><button class="al-sil" data-cnsil="${x.id}" aria-label="Sil">✕</button></div>`).join('') : '<div class="bos">Henüz madde yok.</div>'}</div>
-    <p style="font-size:12.5px;color:var(--soluk);margin:10px 0 0">Yuvarlağa dokun: yapıldı. Yazıya dokun: düzenle.</p>`;
-  };
-  const bagla = (sh) => {
-    $('#cn-ekle', sh).onclick = () => {
-      const metin = $('#cn-yeni', sh).value.trim(); if (!metin) { $('#cn-yeni', sh).focus(); return; }
-      kaydetC([...(S.hane.claudeNotlar || []), { id: rastgeleKod(10), metin, zaman: Date.now(), ekleyen: S.user.uid, yapildi: false }]);
-      toast('Madde eklendi'); yenile();
+  </div>
+  <div class="liste">${l.length ? l.map((x) => `<div class="al-satir ${x.yapildi ? 'alindi' : ''}"><button class="al-tik" data-cntik="${x.id}" aria-label="Yapıldı"><span>${x.yapildi ? '✓' : ''}</span></button><button class="cn-metin" data-cn="${x.id}">${x.yapildi ? '' : `<b>${++no}.</b> `}${esc(x.metin)}</button><button class="al-sil" data-cnsil="${x.id}" aria-label="Sil">✕</button></div>`).join('') : '<div class="bos">Henüz madde yok.</div>'}</div>
+  <p style="font-size:12.5px;color:var(--soluk);margin:10px 4px 0">Yuvarlağa dokun: yapıldı. Yazıya dokun: düzenle. ✕ iki kez: sil.</p>`;
+}
+function baglaClaude() {
+  const kaydetC = (dizi) => { S.hane.claudeNotlar = dizi; yaz(updateDoc(hRef(), { claudeNotlar: dizi })); ciz(true); };
+  if (S.cnDuz) {
+    const kapat = () => { S.cnDuz = null; ciz(); };
+    $('#cn-geri').onclick = kapat; $('#cn-vazgec').onclick = kapat;
+    $('#cn-kaydet').onclick = () => {
+      const metin = $('#cn-duz').value.trim(); if (!metin) return;
+      const id = S.cnDuz; S.cnDuz = null;
+      kaydetC((S.hane.claudeNotlar || []).map((x) => (x.id === id ? { ...x, metin, duzenleyen: S.user.uid } : x))); toast('Kaydedildi');
     };
-    sh.querySelectorAll('[data-cntik]').forEach((b) => (b.onclick = () => {
-      kaydetC((S.hane.claudeNotlar || []).map((x) => (x.id === b.dataset.cntik ? { ...x, yapildi: !x.yapildi, yapildiZaman: x.yapildi ? null : Date.now() } : x))); yenile();
-    }));
-    sh.querySelectorAll('[data-cnsil]').forEach((b) => (b.onclick = () => {
-      if (!b.dataset.emin) { b.dataset.emin = '1'; b.textContent = 'Sil?'; b.style.color = 'var(--gider, #e5484d)'; b.style.fontWeight = '700'; return; }
-      kaydetC((S.hane.claudeNotlar || []).filter((x) => x.id !== b.dataset.cnsil)); yenile();
-    }));
-    sh.querySelectorAll('[data-cn]').forEach((b) => (b.onclick = () => {
-      const n = (S.hane.claudeNotlar || []).find((x) => x.id === b.dataset.cn); if (!n) return;
-      sh.innerHTML = `<h3>Maddeyi Düzenle</h3><textarea id="cn-duz" rows="6" class="not-alan">${esc(n.metin)}</textarea>
-        <button class="btn ana tam" id="cn-kaydet" style="margin-top:12px">Kaydet</button><button class="btn tam" id="cn-geri" style="margin-top:8px">Vazgeç</button>`;
-      $('#cn-kaydet', sh).onclick = () => {
-        const metin = $('#cn-duz', sh).value.trim(); if (!metin) return;
-        kaydetC((S.hane.claudeNotlar || []).map((x) => (x.id === n.id ? { ...x, metin, duzenleyen: S.user.uid } : x))); yenile();
-      };
-      $('#cn-geri', sh).onclick = yenile;
-    }));
+    return;
+  }
+  $('#cn-ekle').onclick = () => {
+    const metin = $('#cn-yeni').value.trim(); if (!metin) { $('#cn-yeni').focus(); return; }
+    $('#cn-yeni').value = '';
+    kaydetC([...(S.hane.claudeNotlar || []), { id: rastgeleKod(10), metin, zaman: Date.now(), ekleyen: S.user.uid, yapildi: false }]);
+    toast('Madde eklendi');
   };
-  const yenile = () => { const sh = $('#sheet'); sh.innerHTML = gorunum(); bagla(sh); };
-  sheetAc(gorunum(), bagla);
+  app.querySelectorAll('[data-cntik]').forEach((b) => (b.onclick = () => {
+    kaydetC((S.hane.claudeNotlar || []).map((x) => (x.id === b.dataset.cntik ? { ...x, yapildi: !x.yapildi, yapildiZaman: x.yapildi ? null : Date.now() } : x)));
+  }));
+  app.querySelectorAll('[data-cnsil]').forEach((b) => (b.onclick = () => {
+    if (!b.dataset.emin) { b.dataset.emin = '1'; b.textContent = 'Sil?'; b.style.color = 'var(--gider)'; b.style.fontWeight = '700'; return; }
+    kaydetC((S.hane.claudeNotlar || []).filter((x) => x.id !== b.dataset.cnsil)); toast('Madde silindi');
+  }));
+  app.querySelectorAll('[data-cn]').forEach((b) => (b.onclick = () => { S.cnDuz = b.dataset.cn; ciz(); window.scrollTo(0, 0); }));
 }
 
 function ayarSayfa() {
@@ -2533,7 +2538,7 @@ function ayarSayfa() {
   return `
   <div class="ust"><button class="geri-btn" data-sekme="ana" aria-label="Geri">${IKON.geri}</button><h1>Ayarlar</h1></div>
   <button class="btn ana tam" id="guncelle" style="margin-bottom:12px">🔄 Uygulamayı Güncelle <small style="opacity:.75;font-weight:600">(şu an v${SURUM})</small></button>
-  <button class="kart satir-kart" id="claude-ac"><span style="font-size:22px">🤖</span><span style="flex:1;text-align:left"><b>Claude Notları</b>${(S.hane.claudeNotlar || []).filter((x) => !x.yapildi).length ? ` <span class="rozet uyari">${(S.hane.claudeNotlar || []).filter((x) => !x.yapildi).length} bekliyor</span>` : ''}<br><small style="color:var(--soluk)">Uygulamaya eklenmesini istediğin özellikler, Claude buradan okuyup yapar</small></span><i style="font-style:normal;color:var(--soluk);font-size:22px">›</i></button>
+  <button class="kart satir-kart" id="claude-ac" data-sekme="claude"><span style="font-size:22px">🤖</span><span style="flex:1;text-align:left"><b>Claude Notları</b>${(S.hane.claudeNotlar || []).filter((x) => !x.yapildi).length ? ` <span class="rozet uyari">${(S.hane.claudeNotlar || []).filter((x) => !x.yapildi).length} bekliyor</span>` : ''}<br><small style="color:var(--soluk)">Uygulamaya eklenmesini istediğin özellikler, Claude buradan okuyup yapar</small></span><i style="font-style:normal;color:var(--soluk);font-size:22px">›</i></button>
   <div class="kart">
     <b>Hane Üyeleri</b>
     <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">${(S.hane.members || []).map((u) => kisiRozet(u)).join('')}</div>
@@ -2600,7 +2605,6 @@ function butceUyar(katId, ekTutar) {
 }
 function baglaAyar() {
   $('#butce-ac').onclick = butceSheet;
-  $('#claude-ac').onclick = claudeSheet;
   app.querySelectorAll('[data-tema]').forEach((b) => (b.onclick = () => { temaUygula(b.dataset.tema); ciz(true); }));
   $('#guncelle').onclick = () => guncelle(true);
   const link = `${location.origin}${location.pathname}?katil=${S.hid}`;
@@ -2641,6 +2645,7 @@ function geriHedef() {
   if (!$('#sheet').hidden) return () => sheetKapat();
   if (S.sekme === 'ana' && S.ekle.adim !== 'grup') return () => $('#geri-adim')?.click();
   if (S.sekme === 'kategoriler') return () => { S.sekme = 'ayar'; ciz(); window.scrollTo(0, 0); };
+  if (S.sekme === 'claude') return () => { if (S.cnDuz) S.cnDuz = null; else S.sekme = 'ayar'; ciz(); window.scrollTo(0, 0); };
   if (S.sekme === 'kapanis' || S.sekme === 'transfer') return () => { S.sekme = 'kartlar'; ciz(); window.scrollTo(0, 0); };
   if (S.sekme === 'ayar') return () => { S.sekme = 'ana'; S.ekle = { adim: 'grup' }; ciz(); window.scrollTo(0, 0); };
   return null;
