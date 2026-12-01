@@ -757,3 +757,12 @@ body.klavye-acik .sheet { bottom: var(--klavye); max-height: calc(var(--vvh, 100
 
 /* v2.18.2 — ilk kişinin kartları iki sıra: üst sıra 1,2,3…, alt sıra devamı; sağa kayar */
 .odeme-secim.iki-sira { display: grid; grid-template-columns: repeat(var(--sutun), max-content); grid-auto-flow: row; gap: 8px 10px; }
+
+/* v2.19 — Maaş Planı */
+.maas-btn { margin-bottom: 8px; display: flex; flex-direction: column; gap: 2px; padding-top: 12px; padding-bottom: 12px; }
+.maas-btn small { font-weight: 500; opacity: .85; font-size: 12.5px; }
+.faiz-kiyas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; padding: 12px; border-radius: 14px; background: var(--kart2); }
+.faiz-kiyas div { display: flex; flex-direction: column; gap: 2px; }
+.faiz-kiyas span { font-size: 12px; color: var(--soluk); font-weight: 600; }
+.faiz-kiyas p { grid-column: 1 / -1; margin: 4px 0 0; font-size: 14px; }
+.uyari-not { background: var(--uyari-acik); color: var(--yazi); padding: 10px 12px; border-radius: 12px; margin: 8px 0 !important; }

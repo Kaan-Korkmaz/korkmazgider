@@ -1,15 +1,15 @@
 // "200 tl bira aldık" gibi cümleleri tutar + kategori + tür + tarihe çevirir.
 
 export const GIDER_KATEGORI = [
-  { id: 'market', ad: 'Market', ikon: '🛒', k: ['market', 'migros', 'bim', 'a101', 'şok', 'carrefour', 'manav', 'kasap', 'ekmek', 'süt', 'yumurta', 'meyve', 'sebze', 'bakkal', 'pazar', 'erzak', 'deterjan', 'peynir', 'et aldık', 'tavuk', 'temizlik', 'şampuan', 'gratis', 'watsons', 'rossmann', 'kişisel bakım'] },
+  { id: 'market', ad: 'Market', ikon: '🛒', k: ['market', 'migros', 'bim', 'a101', 'şok', 'carrefour', 'manav', 'kasap', 'ekmek', 'süt', 'yumurta', 'meyve', 'sebze', 'bakkal', 'pazar', 'erzak', 'deterjan', 'peynir', 'et aldık', 'tavuk', 'sucuk', 'kola', 'cips', 'temizlik', 'şampuan', 'gratis', 'watsons', 'rossmann', 'kişisel bakım'] },
   { id: 'alkol', ad: 'Alkol', ikon: '🍺', k: ['bira', 'rakı', 'şarap', 'viski', 'votka', 'alkol', 'efes', 'tuborg', 'cin', 'likör', 'içki'] },
-  { id: 'su', ad: 'Su', ikon: '💧', k: ['su aldık', 'su aldım', 'su söyledik', 'su geldi', 'damacana', 'sucu', 'damacana su'] },
+  { id: 'su', ad: 'Su', ikon: '💧', k: ['su', 'sular', 'şişe su', 'pet su', 'su aldık', 'su aldım', 'su söyledik', 'su geldi', 'damacana', 'sucuya', 'sucudan', 'damacana su'] },
   { id: 'sigara', ad: 'Sigara', ikon: '🚬', k: ['sigara', 'tütün', 'puro', 'tekel', 'marlboro', 'parliament', 'kent', 'camel', 'winston', 'iqos', 'elektronik sigara', 'çakmak'] },
   { id: 'yemek', ad: 'Dışarıdan Yemek', ikon: '🍽️', k: ['restoran', 'lokanta', 'yemek', 'yemek yedik', 'dışarıda', 'dışarıdan', 'yemeksepeti', 'getir yemek', 'trendyol yemek', 'pizza', 'burger', 'döner', 'kebap', 'lahmacun', 'pide', 'kahve', 'starbucks', 'kafe', 'cafe', 'çay', 'tatlı', 'simit', 'tost', 'dürüm', 'paket servis', 'kahvaltı', 'çiğ köfte', 'köfte'] },
-  { id: 'fatura', ad: 'Faturalar', ikon: '💡', k: ['fatura', 'elektrik', 'doğalgaz', 'doğal gaz', 'su faturası', 'internet', 'telefon faturası', 'gülo telefon', 'kaan telefon', 'aidat', 'turkcell', 'vodafone', 'türk telekom', 'superonline'] },
+  { id: 'fatura', ad: 'Faturalar', ikon: '💡', k: ['fatura', 'elektrik', 'doğalgaz', 'doğal gaz', 'su faturası', 'internet', 'telefon faturası', 'telefon', 'gülo telefon', 'kaan telefon', 'aidat', 'turkcell', 'vodafone', 'türk telekom', 'superonline'] },
   { id: 'ulasim', ad: 'Ulaşım', ikon: '🚌', k: ['kentkart', 'kent kart', 'istanbulkart', 'dolmuş', 'taksi', 'uber', 'bitaksi', 'otobüs', 'metro', 'tramvay', 'minibüs', 'benzin', 'mazot', 'yakıt', 'otopark', 'ulaşım'] },
     { id: 'eglence', ad: 'Gezme & Sosyal', ikon: '🥂', k: ['sinema', 'konser', 'tiyatro', '101', 'okey', 'arkadaşlarla', 'dışarı çıktık', 'maç', 'bar', 'gezi', 'gezme', 'tatil', 'otel', 'eğlence', 'bowling'] },
-  { id: 'oyun', ad: 'Oyun', ikon: '🎮', k: ['oyun', 'oyunu', 'steam', 'playstation', 'ps5', 'ps4', 'ps plus', 'psn', 'epic games', 'xbox'] },
+  { id: 'oyun', ad: 'Oyun', ikon: '🎮', k: ['oyun', 'oyunu', 'steam', 'playstation', 'ps5', 'ps4', 'ps plus', 'psn', 'epic games', 'xbox', 'fifa', 'ea fc', 'valorant', 'riot', 'pubg', 'roblox'] },
   { id: 'evcil', ad: 'ACO', ikon: '🐾', k: ['aco', 'mama', 'veteriner', 'kedi', 'köpek', 'kum'] },
   { id: 'abonelik', ad: 'Üyelik/Abonelik', ikon: '🔁', k: ['netflix', 'spotify', 'youtube premium', 'disney', 'exxen', 'blutv', 'amazon prime', 'icloud', 'abonelik', 'üyelik', 'spor salonu'] },
   { id: 'faiz', ad: 'Faiz & Ücret', ikon: '📉', k: ['faiz', 'kart aidatı', 'gecikme', 'masraf'] },
@@ -136,7 +136,8 @@ export function tutarBul(metin) {
 
 function kelimeVar(s, k) {
   if (k.includes(' ')) return s.includes(k);
-  return new RegExp(`(^|[^a-zçğıöşü])${k}`).test(s);
+  // 2 harfli kelime ("su") tam kelime olmalı: "sucuk", "suyu" su sayılmaz
+  return new RegExp(`(^|[^a-zçğıöşü])${k}${k.length <= 2 ? '($|[^a-zçğıöşü])' : ''}`).test(s);
 }
 
 export function kategoriBul(metin, tur) {
