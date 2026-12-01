@@ -750,3 +750,7 @@ body.klavye-acik .sheet { bottom: var(--klavye); max-height: calc(var(--vvh, 100
 .not-kutu textarea { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: 17px; padding: 10px 4px; resize: none; line-height: 1.35; max-height: 140px; color: var(--yazi); }
 .al-satir.alindi .al-tik { color: var(--soluk); text-decoration: line-through; text-decoration-color: var(--gider); text-decoration-thickness: 2px; }
 .al-satir.alindi .al-tik span { text-decoration: none; }
+
+/* v2.18.1 — not alanı 📝 ile açılır */
+.tutar-kutu .not-ac { font-size: 20px; background: var(--kart2); opacity: .8; }
+.tutar-kutu .not-ac.acik { background: var(--ana-acik); opacity: 1; box-shadow: inset 0 0 0 2px var(--ana); }

@@ -10,7 +10,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, AKIS, grupBul, kategoriAyarUygula, kategoriAyarKopya, urunAnahtar, urunTekille } from './parser.js';
 
-const SURUM = '2.18.0';
+const SURUM = '2.18.1';
 
 // ---------- Tema (gece modu) ----------
 function temaAl() { try { return localStorage.getItem('kg-tema') || 'otomatik'; } catch { return 'otomatik'; } }
@@ -1025,9 +1025,9 @@ function ekleSayfa() {
            <input id="baska-yazi" class="buyuk-giris gizli" placeholder="Yaz…" autocomplete="off" enterkeyhint="next" style="margin-top:10px">`}
     </section>` : ''}
     <section id="a-tutar" class="${secimVar && !E.secim ? 'gizli' : ''}">
-      <div class="tutar-kutu"><input id="tutar" type="text" inputmode="decimal" placeholder="Kaç para?" autocomplete="off" enterkeyhint="done" value="${A.sabit ? esc(sayiAlan(S.hane.sabitTutar?.[E.kat] || A.sabit)) : ''}"><button type="button" id="pb" class="pb" aria-label="Para birimi">₺</button></div>
+      <div class="tutar-kutu"><input id="tutar" type="text" inputmode="decimal" placeholder="Kaç para?" autocomplete="off" enterkeyhint="done" value="${A.sabit ? esc(sayiAlan(S.hane.sabitTutar?.[E.kat] || A.sabit)) : ''}"><button type="button" id="not-ac" class="pb not-ac" aria-label="Not ekle" aria-expanded="false">📝</button><button type="button" id="pb" class="pb" aria-label="Para birimi">₺</button></div>
       <div id="kur-bilgi" class="kur-bilgi gizli"></div>
-      <input id="ek-not" class="ek-not" placeholder="${esc(A.not || 'Not (isteğe bağlı)')}" autocomplete="off">
+      <input id="ek-not" class="ek-not gizli" placeholder="${esc(A.not || 'Not (isteğe bağlı)')}" autocomplete="off" enterkeyhint="done">
       ${E.kat === 'market' ? `<div class="fis-bol"><div class="odeme-baslik">✂️ Fişi Böl <small>fişte bira, sigara… varsa</small></div>
         <div class="fis-cipler">${BOL_KAT.filter((id) => GIDER_KATEGORI.some((c) => c.id === id)).map((id) => `<button type="button" data-bol="${id}">${kategori(id).ikon} ${esc(parcaAd(id))}</button>`).join('')}</div>
         <div id="fis-satirlar"></div><div id="fis-kalan" class="fis-kalan gizli"></div></div>` : ''}
@@ -1200,6 +1200,14 @@ function baglaEkle() {
     (r?.querySelector(birimFiyat(kat) ? '.fs-adet' : '.fs-birim'))?.focus();
   }));
   inp.addEventListener('input', kalanYaz);
+  // Not: varsayılan kapalı; tutar kutusundaki 📝 ile açılır
+  const notInp = $('#ek-not');
+  $('#not-ac').onclick = () => {
+    const ac = notInp.classList.toggle('gizli') === false;
+    $('#not-ac').classList.toggle('acik', ac); $('#not-ac').setAttribute('aria-expanded', String(ac));
+    if (ac) notInp.focus(); else if (!notInp.value.trim()) notInp.value = '';
+  };
+  notInp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); notInp.blur(); } };
   let odeme = null, taksit = 1;
   const taksitGoster = () => { const k = odeme?.tip === 'kart' && S.debts.find((d) => d.id === odeme.kartId); $('#e-taksit')?.classList.toggle('gizli', !(k && k.tur === 'kart')); if (!(k && k.tur === 'kart')) taksit = 1; };
   if ($('#e-odeme')) odemeBagla($('#e-odeme'), (o) => { odeme = o; taksitGoster(); });
