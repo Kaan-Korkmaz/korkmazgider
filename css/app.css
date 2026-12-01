@@ -713,3 +713,8 @@ body.kayitta .yazar-mik { animation: nabiz 1.1s ease-in-out infinite; }
 .tr-ozet { min-height: 20px; margin: 10px 0; padding: 0 2px; font-size: 13px; font-weight: 700; color: #5b4bd6; }
 .tr-ozet:empty { margin: 4px 0; }
 .tr-iki { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* v2.14 — Claude Notları */
+.cn-metin { flex: 1; min-width: 0; padding: 14px 4px; text-align: left; font-size: 15.5px; line-height: 1.4; white-space: pre-wrap; word-break: break-word; }
+.al-satir .al-tik:has(+ .cn-metin) { flex: none; padding: 14px 4px 14px 14px; }
+.al-satir.alindi .cn-metin { color: var(--soluk); text-decoration: line-through; }
