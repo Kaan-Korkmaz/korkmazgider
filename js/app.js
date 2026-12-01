@@ -10,7 +10,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, AKIS, grupBul, kategoriAyarUygula, kategoriAyarKopya, urunAnahtar, urunTekille } from './parser.js';
 
-const SURUM = '2.17.0';
+const SURUM = '2.17.1';
 
 // ---------- Tema (gece modu) ----------
 function temaAl() { try { return localStorage.getItem('kg-tema') || 'otomatik'; } catch { return 'otomatik'; } }
@@ -1042,7 +1042,7 @@ function ekleSayfa() {
 }
 // ---------- Market fişini bölme: içindeki bira/sigara/su… kendi kategorisine ----------
 // Her parça ayrı kayıt (fisId ortak) → Rapor/bütçe/ay sonu doğru; Kayıtlar'da tek "Market fişi" satırı.
-const BOL_KAT = ['alkol', 'sigara', 'su', 'evcil', 'diger'];
+const BOL_KAT = ['alkol', 'sigara', 'diger'];
 const PARCA_AD = { alkol: 'Bira' };
 const BIRIM_VARS = { alkol: 90, sigara: 120 };
 const birimFiyat = (kat) => S.hane.birimFiyat?.[kat] ?? BIRIM_VARS[kat] ?? '';
