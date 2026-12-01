@@ -68,7 +68,7 @@ const MODELLER = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
 const SURE = 25000;
 const UC = 'https://generativelanguage.googleapis.com/v1beta/models/';
 
-function talimat(kategoriler, urunler, bugun) {
+function talimat(kategoriler, urunler, bugun, ek = '') {
   return `Sen bir Türk ailesinin harcama uygulamasının asistanısın. Sana Türkçe bir ses kaydı (ya da metin) veriliyor.
 Kişi bir veya birden fazla harcama/gelir söylüyor (örn: "200 lira bira aldık", "market 450, sigara 320").
 Bugünün tarihi: ${bugun}.
@@ -78,12 +78,12 @@ Kategori kimlikleri (sadece bunlardan biri): ${kategoriler}.
 Bilinen ürünler (uygunsa bu adları kullan): ${urunler}.
 Kurallar: "bin" = 1000 (ör. "iki bin üç yüz" = 2300). Tutar söylenmeyen kalemi ekleme. Maaş, prim, iade gibi para girişleri "gelir"dir.
 Hiçbir kategoriye uymayan ya da "extra" denen harcama "diger" (Extralar) olur; urun = söylenen şey (ör. "extra uzay 1000" -> urun "Uzay"). Oyun alımı "oyun" olur, urun = oyunun adı. Dışarıdan yemek/kafe "yemek" olur. YouTube geliri "youtube" (gelir) olur.
-Hiç harcama anlaşılmadıysa "kayitlar": [] döndür.`;
+Hiç harcama anlaşılmadıysa "kayitlar": [] döndür.${ek ? '\n' + ek : ''}`;
 }
 
-export async function sesiAnla({ anahtar, ses, metin, kategoriler, urunler, bugun }) {
+export async function sesiAnla({ anahtar, ses, metin, kategoriler, urunler, bugun, ek }) {
   if (!anahtar) { const e = new Error('Sesli giriş anahtarı yok'); e.code = 'anahtar-yok'; throw e; }
-  const parts = [{ text: talimat(kategoriler, urunler, bugun) }];
+  const parts = [{ text: talimat(kategoriler, urunler, bugun, ek) }];
   if (ses) parts.push({ inline_data: { mime_type: 'audio/wav', data: base64(ses) } });
   if (metin) parts.push({ text: `Metin: ${metin}` });
   const govde = JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseMimeType: 'application/json', temperature: 0 } });

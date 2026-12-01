@@ -10,7 +10,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, AKIS, grupBul, kategoriAyarUygula, kategoriAyarKopya, urunAnahtar, urunTekille } from './parser.js';
 
-const SURUM = '2.16.0';
+const SURUM = '2.17.0';
 
 // ---------- Tema (gece modu) ----------
 function temaAl() { try { return localStorage.getItem('kg-tema') || 'otomatik'; } catch { return 'otomatik'; } }
@@ -553,6 +553,15 @@ function baglaGenel() {
 }
 
 function satirTx(t) {
+  if (t._fis) {
+    const top = t._fis.reduce((a, x) => a + x.tutar, 0);
+    return `<button class="satir" data-tx="${t.id}">
+    <span class="ikon" style="background:${katRenk('market')}26;color:${katRenk('market')}">🧾</span>
+    <span class="orta"><span class="baslik">Market fişi <small class="fis-adet">${t._fis.length} parça</small></span>
+      <span class="detay">${kisiRozet(t.kim)}<span>${t._fis.map((x) => `${kategori(x.kategori).ikon} ${para(x.tutar)}`).join(' · ')}</span>${odemeEtiket(t)}</span></span>
+    <span class="tutar gider-y">−${para(top)}</span>
+  </button>`;
+  }
   if (t.tur === 'transfer') return `<button class="satir" data-tx="${t.id}">
     <span class="ikon" style="background:#5b4bd626;color:#5b4bd6">⇄</span>
     <span class="orta"><span class="baslik">${esc(hesapAd(t.odeme))} → ${esc(hesapAd(t.hedef))}</span>
@@ -567,13 +576,24 @@ function satirTx(t) {
     <span class="tutar ${t.tur}-y">${t.tur === 'gelir' ? '+' : '−'}${para(t.tutar)}</span>
   </button>`;
 }
+function fisTopla(liste) {
+  const gor = new Set(), r = [];
+  for (const t of liste) {
+    if (!t.fisId) { r.push(t); continue; }
+    if (gor.has(t.fisId)) continue;
+    gor.add(t.fisId);
+    const l = fisParcalar(t.fisId);
+    r.push({ ...t, _fis: l.length ? l : [t] });
+  }
+  return r;
+}
 function gunGrupla(liste, limit = Infinity, kaydir = false) {
   const gruplar = new Map();
-  for (const t of liste.slice(0, limit)) { if (!gruplar.has(t.tarih)) gruplar.set(t.tarih, []); gruplar.get(t.tarih).push(t); }
+  for (const t of fisTopla(liste.slice(0, limit))) { if (!gruplar.has(t.tarih)) gruplar.set(t.tarih, []); gruplar.get(t.tarih).push(t); }
   if (!gruplar.size) return '<div class="liste"><div class="bos">Henüz kayıt yok.</div></div>';
   const satir = (t) => kaydir ? `<div class="kaydir" data-kid="${t.id}"><button class="duz-arka">✏️ Güncelle</button><button class="sil-arka">Sil 🗑️</button>${satirTx(t)}</div>` : satirTx(t);
   return [...gruplar].map(([g, ts]) => {
-    const gider = ts.filter(giderMi).reduce((a, t) => a + t.tutar, 0);
+    const gider = ts.flatMap((t) => t._fis || [t]).filter(giderMi).reduce((a, t) => a + t.tutar, 0);
     return `<div class="gun-baslik"><span>${gunAdi(g)}</span><span>${gider ? '−' + para(gider) : ''}</span></div><div class="liste">${ts.map(satir).join('')}</div>`;
   }).join('');
 }
@@ -587,6 +607,12 @@ function kayitlarSayfa() {
 }
 function kayitSil(id) {
   const t = S.tx.find((x) => x.id === id); if (!t) return;
+  if (t.fisId) { // fişin bütün parçaları birlikte silinir
+    const l = fisParcalar(t.fisId);
+    l.forEach((x) => { yaz(deleteDoc(doc(kol('tx'), x.id))); odemeEtki(x, -1); });
+    toast('Fiş silindi', 'Geri Al', () => l.forEach((x) => { const y = { ...x }; delete y.id; yaz(setDoc(doc(kol('tx'), x.id), y)); odemeEtki(x, 1); }), 3500);
+    return;
+  }
   const yedek = { ...t }; delete yedek.id;
   yaz(deleteDoc(doc(kol('tx'), id))); odemeEtki(t, -1);
   toast('Silindi', 'Geri Al', () => { yaz(setDoc(doc(kol('tx'), id), yedek)); odemeEtki(t, 1); }, 3000);
@@ -772,7 +798,8 @@ async function mikBirak() {
     const gor = new Set([...GRUPLAR.flatMap((g) => g.alt), 'abonelik', 'borc']);
     const kategoriler = [...GIDER_KATEGORI, ...GELIR_KATEGORI].filter((c) => gor.has(c.id)).map((c) => `${c.id} (${c.ad})`).join(', ');
     const urunler = Object.values(URUNLER).flat().join(', ');
-    const r = await SES.sesiAnla({ anahtar: S.hane.geminiAnahtar, ses: veri, kategoriler, urunler, bugun: bugunS() });
+    const ek = `Market fişi: kişi market alışverişinin TOPLAMINI söyleyip içindeki bira/sigara/su gibi parçaları da söylerse (ör. "1200 market, içinde 4 bira 2 sigara 100 su"), her parçayı ayrı kayıt yap ve hepsine "fis": "f1" ekle; market kaydının tutarı = toplam − parçalar. Adet söylenip fiyat söylenmezse birim fiyat: bira ${birimFiyat('alkol')} TL, sigara ${birimFiyat('sigara')} TL (tutar = adet × birim, "adet" alanını da yaz). Ayrı ayrı söylenen harcamalara (ör. "market 450, sigara 320") "fis" ekleme.`;
+    const r = await SES.sesiAnla({ anahtar: S.hane.geminiAnahtar, ses: veri, kategoriler, urunler, bugun: bugunS(), ek });
     dinleGoster('');
     sesKayitlariEkle(r, $('#hizli'));
   } catch (e) {
@@ -792,14 +819,18 @@ function sesKayitlariEkle(r, inp) {
     toast(r.metin ? `Tutar anlaşılamadı: “${r.metin}”` : 'Bir şey duyamadım, tekrar dene', null, null, 4000);
     return;
   }
-  const refler = [];
+  const refler = [], fisler = {};
+  for (const x of kayitlar) if (x.fis) fisler[x.fis] = fisler[x.fis] || rastgeleKod(12);
   for (const x of kayitlar) {
     const d = new Date(); d.setDate(d.getDate() - (Number(x.gunOnce) || 0));
     const tur = x.tur === 'gelir' ? 'gelir' : 'gider';
     const kat = gecerli.has(x.kategori) ? x.kategori : (tur === 'gelir' ? 'diger_g' : 'diger');
     const urun = String(x.urun || kategori(kat).ad).slice(0, 40);
     const ref = doc(kol('tx'));
-    yaz(setDoc(ref, { tutar: Math.round(Number(x.tutar) * 100) / 100, tur, kategori: kat, urun, not: urun, tarih: ymd(d), ham: r.metin || '', sesle: true, kim: S.user.uid, ekleyen: S.user.uid, zaman: serverTimestamp() }));
+    const fisId = x.fis && tur === 'gider' && kayitlar.filter((y) => y.fis === x.fis).length > 1 ? fisler[x.fis] : null;
+    const adet = parseInt(x.adet, 10) || 0;
+    yaz(setDoc(ref, { tutar: Math.round(Number(x.tutar) * 100) / 100, tur, kategori: kat, urun, not: adet > 1 ? `${urun} · ${adet} adet` : urun, tarih: ymd(d), ham: r.metin || '', sesle: true, kim: S.user.uid, ekleyen: S.user.uid, zaman: serverTimestamp(),
+      ...(fisId ? { fisId } : {}), ...(adet ? { adet, birim: Math.round((Number(x.tutar) / adet) * 100) / 100 } : {}) }));
     refler.push(ref);
   }
   const ozet = kayitlar.map((x) => `${x.urun || ''} ${para(Number(x.tutar))}`.trim()).join(', ');
@@ -997,6 +1028,9 @@ function ekleSayfa() {
       <div class="tutar-kutu"><input id="tutar" type="text" inputmode="decimal" placeholder="Kaç para?" autocomplete="off" enterkeyhint="done" value="${A.sabit ? esc(sayiAlan(S.hane.sabitTutar?.[E.kat] || A.sabit)) : ''}"><button type="button" id="pb" class="pb" aria-label="Para birimi">₺</button></div>
       <div id="kur-bilgi" class="kur-bilgi gizli"></div>
       <input id="ek-not" class="ek-not" placeholder="${esc(A.not || 'Not (isteğe bağlı)')}" autocomplete="off">
+      ${E.kat === 'market' ? `<div class="fis-bol"><div class="odeme-baslik">✂️ Fişi Böl <small>fişte bira, sigara… varsa</small></div>
+        <div class="fis-cipler">${BOL_KAT.filter((id) => GIDER_KATEGORI.some((c) => c.id === id)).map((id) => `<button type="button" data-bol="${id}">${kategori(id).ikon} ${esc(parcaAd(id))}</button>`).join('')}</div>
+        <div id="fis-satirlar"></div><div id="fis-kalan" class="fis-kalan gizli"></div></div>` : ''}
       <div class="odeme-baslik">${gelir ? 'Nereye yattı?' : 'Nasıl ödendi?'}</div><div id="e-odeme">${A.yemekKarti ? odemeSecim((() => { const k = S.debts.find((d) => d.tur === 'yemek' && kartSahip(d) === S.user.uid); return k ? { tip: 'kart', kartId: k.id } : null; })(), { gelir, yemek: true })
         : odemeSecim(S.hane.sonOdeme?.[E.kat] && (A.sabit || gelir) && !A.kisiler ? S.hane.sonOdeme[E.kat] : !gelir ? anaHesap() : null, { gelir })}</div>
       ${gelir ? '' : `<div id="e-taksit" class="gizli"><div class="odeme-baslik">Taksit</div><div class="taksit-secim">${[1, 2, 3, 4, 6, 9, 12].map((n) => `<button type="button" data-taksit="${n}" class="${n === 1 ? 'secili' : ''}">${n === 1 ? 'Tek Çekim' : n}</button>`).join('')}</div></div>`}
@@ -1005,6 +1039,41 @@ function ekleSayfa() {
       <input type="date" id="tarih-sec" class="gizli" value="${bugunS()}" max="${bugunS()}">
     </section>
   </div>`;
+}
+// ---------- Market fişini bölme: içindeki bira/sigara/su… kendi kategorisine ----------
+// Her parça ayrı kayıt (fisId ortak) → Rapor/bütçe/ay sonu doğru; Kayıtlar'da tek "Market fişi" satırı.
+const BOL_KAT = ['alkol', 'sigara', 'su', 'evcil', 'diger'];
+const PARCA_AD = { alkol: 'Bira' };
+const BIRIM_VARS = { alkol: 90, sigara: 120 };
+const birimFiyat = (kat) => S.hane.birimFiyat?.[kat] ?? BIRIM_VARS[kat] ?? '';
+const parcaAd = (kat) => PARCA_AD[kat] || kategori(kat).ad;
+const fisParcalar = (fisId) => S.tx.filter((t) => t.fisId === fisId).sort((a, b) => (a.kategori === 'market' ? 0 : 1) - (b.kategori === 'market' ? 0 : 1) || b.tutar - a.tutar);
+// Fişi kaydeder: parçalar [{kat, adet, birim, top}], taban = market kaydının ortak alanları
+function fisKaydet(taban, toplam, parcalar) {
+  const fisId = rastgeleKod(12);
+  const ortak = { ...taban, fisId, fisToplam: toplam };
+  delete ortak.urun; delete ortak.icerik; delete ortak.not; delete ortak.tutar; delete ortak.kategori;
+  const kayitlar = parcalar.map((p) => { const ad = parcaAd(p.kat); return { ...ortak, tutar: p.top, kategori: p.kat, urun: ad, icerik: [ad], not: p.adet > 1 ? `${ad} · ${p.adet} adet` : ad, ...(p.adet ? { adet: p.adet } : {}), ...(p.birim ? { birim: p.birim } : {}) }; });
+  const kalan = Math.round((toplam - parcalar.reduce((a, p) => a + p.top, 0)) * 100) / 100;
+  if (kalan > 0.004) kayitlar.unshift({ ...ortak, tutar: kalan, kategori: 'market', urun: taban.urun, icerik: taban.icerik || [], not: taban.not });
+  for (const v of kayitlar) { yaz(setDoc(doc(kol('tx')), v)); odemeEtki(v, 1); }
+  // Değiştirilen birim fiyatı hatırla (bira 90, sigara 120 …)
+  const g = {};
+  for (const p of parcalar) if (p.birim && p.birim !== birimFiyat(p.kat)) g[`birimFiyat.${p.kat}`] = p.birim;
+  if (Object.keys(g).length) yaz(updateDoc(hRef(), g));
+  return fisId;
+}
+function fisSheet(fisId) {
+  const l = fisParcalar(fisId); if (!l.length) return;
+  const top = l.reduce((a, t) => a + t.tutar, 0), t0 = l[0];
+  sheetAc(`<h3>🧾 Market Fişi · ${para(top)}</h3>
+    <p class="ipucu" style="margin:-6px 0 12px">${gunAdi(t0.tarih)} · ${esc(kisiAdi(t0.kim))} ${odemeEtiket(t0)}</p>
+    <div class="liste">${l.map((t) => `<button class="satir" data-parca="${t.id}">${katIkon(t.kategori)}<span class="orta"><span class="baslik">${esc(kategori(t.kategori).ad)}${t.kategori !== 'market' ? ` · ${esc(t.urun || '')}` : ''}</span><span class="detay"><span>${t.adet ? `${t.adet} adet × ${para(t.birim || t.tutar / t.adet)}` : `%${Math.round((t.tutar / top) * 100)}`}</span></span></span><span class="tutar gider-y">−${para(t.tutar)}</span></button>`).join('')}</div>
+    <p class="ipucu" style="margin:8px 0 0">Raporda her parça kendi kategorisinde sayılır. Bir parçaya dokununca düzenleyebilirsin.</p>
+    <button class="btn tehlike tam" id="sil" style="margin-top:14px">Fişi Sil</button>`, (sh) => {
+    sh.querySelectorAll('[data-parca]').forEach((b) => (b.onclick = () => kayitSheet(S.tx.find((x) => x.id === b.dataset.parca), null, true)));
+    $('#sil', sh).onclick = () => { if (confirmSil(sh)) { sheetKapat(); kayitSil(t0.id); } };
+  });
 }
 // Gezme & Sosyal: kim? (Kaan / Gülo / Beraber)
 function kimleSecenek() { return [...(S.hane.members || []).map((u) => [u, kisiAdi(u)]), ['beraber', 'Beraber']]; }
@@ -1098,6 +1167,39 @@ function baglaEkle() {
   else if ($('#yazi') && !A.kim) $('#yazi').focus();
 
   inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); inp.blur(); } }; // Bitti: klavye kapanır, ödeme seçilir
+  // Fişi böl (Market): parça satırları adet × fiyat; kalan Market'e
+  const parcalar = [];
+  const parcaTop = (p) => Math.round((p.adet || 1) * (p.birim || 0) * 100) / 100;
+  const kalanYaz = () => {
+    const kut = $('#fis-kalan'); if (!kut) return;
+    if (!parcalar.length) { kut.classList.add('gizli'); return; }
+    const top = sayi(inp.value), pt = parcalar.reduce((a, p) => a + parcaTop(p), 0), k = top - pt;
+    kut.classList.remove('gizli');
+    kut.innerHTML = !top ? 'Önce fişin toplamını yaz' : k < -0.004 ? `<b class="gider-y">Parçalar fişten ${para(-k)} fazla</b>` : `🛒 Market'e kalan: <b>${para(k)}</b>`;
+  };
+  const satirlariCiz = () => {
+    const kut = $('#fis-satirlar'); if (!kut) return;
+    kut.innerHTML = parcalar.map((p, i) => `<div class="fis-satir" data-p="${i}"><span class="fs-ad">${kategori(p.kat).ikon} ${esc(parcaAd(p.kat))}</span>
+      <input class="fs-adet" inputmode="numeric" placeholder="adet" value="${p.adet || ''}" autocomplete="off"><span class="fs-x">×</span>
+      <input class="fs-birim" inputmode="decimal" placeholder="fiyat" value="${esc(sayiAlan(p.birim))}" autocomplete="off"><b class="fs-top">${para(parcaTop(p))}</b><button type="button" class="fs-sil" aria-label="Kaldır">✕</button></div>`).join('');
+    kut.querySelectorAll('.fis-satir').forEach((r) => {
+      const p = parcalar[+r.dataset.p];
+      const yenile = () => { r.querySelector('.fs-top').textContent = para(parcaTop(p)); kalanYaz(); };
+      r.querySelector('.fs-adet').oninput = (e) => { p.adet = parseInt(e.target.value, 10) || 0; yenile(); };
+      r.querySelector('.fs-birim').oninput = (e) => { p.birim = sayi(e.target.value); yenile(); };
+      r.querySelector('.fs-sil').onclick = () => { parcalar.splice(+r.dataset.p, 1); app.querySelector(`[data-bol="${p.kat}"]`)?.classList.remove('secili'); satirlariCiz(); };
+    });
+    kalanYaz();
+  };
+  app.querySelectorAll('[data-bol]').forEach((b) => (b.onclick = () => {
+    const kat = b.dataset.bol, i = parcalar.findIndex((p) => p.kat === kat);
+    if (i >= 0) { parcalar.splice(i, 1); b.classList.remove('secili'); satirlariCiz(); return; }
+    parcalar.push({ kat, adet: 0, birim: sayi(birimFiyat(kat)) || 0 }); b.classList.add('secili');
+    satirlariCiz();
+    const r = $(`#fis-satirlar [data-p="${parcalar.length - 1}"]`);
+    (r?.querySelector(birimFiyat(kat) ? '.fs-adet' : '.fs-birim'))?.focus();
+  }));
+  inp.addEventListener('input', kalanYaz);
   let odeme = null, taksit = 1;
   const taksitGoster = () => { const k = odeme?.tip === 'kart' && S.debts.find((d) => d.id === odeme.kartId); $('#e-taksit')?.classList.toggle('gizli', !(k && k.tur === 'kart')); if (!(k && k.tur === 'kart')) taksit = 1; };
   if ($('#e-odeme')) odemeBagla($('#e-odeme'), (o) => { odeme = o; taksitGoster(); });
@@ -1153,6 +1255,16 @@ function baglaEkle() {
     const ad = urun || kategori(E.kat).ad;
     const veri = { tutar, tur: grup?.gelir ? 'gelir' : 'gider', kategori: E.kat, urun: ad, icerik: A.coklu ? coklu : urun ? [urun] : [], not: not ? `${ad} · ${not}` : ad,
       tarih, kim: kimUid, ekleyen: S.user.uid, zaman: serverTimestamp(), ...(A.kim && kim ? { kimle: kim } : {}), ...doviz, ...(odeme ? { odeme } : {}), ...(taksit > 1 && !grup?.gelir ? { taksit } : {}) };
+    const gecerli = parcalar.filter((p) => parcaTop(p) > 0).map((p) => ({ ...p, adet: p.adet || 1, top: parcaTop(p) }));
+    if (gecerli.length) {
+      if (pb !== 'TRY') { toast('Fişi bölmek için tutarı ₺ olarak yaz'); return; }
+      const pt = gecerli.reduce((a, p) => a + p.top, 0);
+      if (pt > tutar + 0.004) { toast(`Parçalar (${para(pt)}) fişten fazla`); return; }
+      const fisId = fisKaydet(veri, tutar, gecerli);
+      inp.blur(); S.ekle = { adim: 'grup' }; ciz(); window.scrollTo(0, KONUM.anaGrup || 0);
+      toast(`🧾 Fiş ${para(tutar)} · ${gecerli.length + (pt < tutar - 0.004 ? 1 : 0)} parçaya bölündü`, 'Gör', () => fisSheet(fisId), 4000);
+      return;
+    }
     const ref = doc(kol('tx'));
     yaz(setDoc(ref, veri)); odemeEtki(veri, 1);
     if (A.kisiler && secim && odeme?.tip === 'kart') yaz(updateDoc(hRef(), { [`maasHesap.${secim}`]: odeme.kartId })); // kişinin maaş hesabını hatırla
@@ -1434,8 +1546,9 @@ function listeOnay(urunler, ekle) {
 }
 
 // ----- Kayıt ekle/düzenle -----
-function kayitSheet(t, taslak) {
+function kayitSheet(t, taslak, tekParca = false) {
   if (t?.tur === 'transfer') return aktarSheet(t);
+  if (t?.fisId && !tekParca) return fisSheet(t.fisId);
   const yeni = !t;
   const v = t || { tutar: taslak?.tutar ?? '', tur: taslak?.tur || 'gider', kategori: taslak?.kategori || 'diger', tarih: taslak?.tarih || bugunS(), not: taslak?.not || '', kim: S.user.uid, ham: taslak?.ham };
   const uyeler = S.hane.members || [S.user.uid];
