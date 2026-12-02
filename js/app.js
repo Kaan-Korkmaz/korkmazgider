@@ -10,7 +10,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, AKIS, grupBul, kategoriAyarUygula, kategoriAyarKopya, urunAnahtar, urunTekille } from './parser.js';
 
-const SURUM = '2.19.0';
+const SURUM = '2.19.1';
 
 // ---------- Tema (gece modu) ----------
 function temaAl() { try { return localStorage.getItem('kg-tema') || 'otomatik'; } catch { return 'otomatik'; } }
@@ -2754,8 +2754,8 @@ function katSheet(id, grupId) {
 // ----- Ayarlar -----
 // Claude Notları: kullanıcının uygulama için istediği geliştirmeler (hane.claudeNotlar). Claude ~/.korkmazgider/oku.mjs claude ile okur.
 function claudeSayfa() {
-  const l = [...(S.hane.claudeNotlar || [])].sort((a, b) => (a.yapildi ? 1 : 0) - (b.yapildi ? 1 : 0) || (a.zaman || 0) - (b.zaman || 0));
-  const bek = l.filter((x) => !x.yapildi).length; let no = 0;
+  const l = (S.hane.claudeNotlar || []).filter((x) => !x.yapildi).sort((a, b) => (a.zaman || 0) - (b.zaman || 0));
+  const bek = l.length; let no = 0;
   const duz = l.find((x) => x.id === S.cnDuz);
   if (duz) return `<div class="ust"><button class="geri-btn" id="cn-geri" aria-label="Geri">${IKON.geri}</button><h1>Maddeyi Düzenle</h1></div>
   <div class="kart"><textarea id="cn-duz" rows="8" class="not-alan">${esc(duz.metin)}</textarea>
@@ -2766,8 +2766,8 @@ function claudeSayfa() {
     <textarea id="cn-yeni" rows="4" class="not-alan" placeholder="Örn: Rapor sayfasına geçen ayla karşılaştırma ekle"></textarea>
     <button class="btn ana tam" id="cn-ekle" style="margin-top:10px">+ Madde Ekle</button>
   </div>
-  <div class="liste">${l.length ? l.map((x) => `<div class="al-satir ${x.yapildi ? 'alindi' : ''}"><button class="al-tik" data-cntik="${x.id}" aria-label="Yapıldı"><span>${x.yapildi ? '✓' : ''}</span></button><button class="cn-metin" data-cn="${x.id}">${x.yapildi ? '' : `<b>${++no}.</b> `}${esc(x.metin)}</button><button class="al-sil" data-cnsil="${x.id}" aria-label="Sil">✕</button></div>`).join('') : '<div class="bos">Henüz madde yok.</div>'}</div>
-  <p style="font-size:12.5px;color:var(--soluk);margin:10px 4px 0">Yuvarlağa dokun: yapıldı. Yazıya dokun: düzenle. ✕ iki kez: sil.</p>`;
+  <div class="liste">${l.length ? l.map((x) => `<div class="al-satir"><button class="al-tik" data-cntik="${x.id}" aria-label="Tamamlandı"><span></span></button><button class="cn-metin" data-cn="${x.id}"><b>${++no}.</b> ${esc(x.metin)}</button><button class="al-sil" data-cnsil="${x.id}" aria-label="Sil">✕</button></div>`).join('') : '<div class="bos">Bekleyen madde yok.</div>'}</div>
+  <p style="font-size:12.5px;color:var(--soluk);margin:10px 4px 0">Yuvarlağa dokun: tamamlandı, listeden kalkar. Yazıya dokun: düzenle. ✕ iki kez: sil.</p>`;
 }
 function baglaClaude() {
   const kaydetC = (dizi) => { S.hane.claudeNotlar = dizi; yaz(updateDoc(hRef(), { claudeNotlar: dizi })); ciz(true); };
@@ -2788,7 +2788,7 @@ function baglaClaude() {
     toast('Madde eklendi');
   };
   app.querySelectorAll('[data-cntik]').forEach((b) => (b.onclick = () => {
-    kaydetC((S.hane.claudeNotlar || []).map((x) => (x.id === b.dataset.cntik ? { ...x, yapildi: !x.yapildi, yapildiZaman: x.yapildi ? null : Date.now() } : x)));
+    kaydetC((S.hane.claudeNotlar || []).filter((x) => x.id !== b.dataset.cntik)); toast('Tamamlandı ✓');
   }));
   app.querySelectorAll('[data-cnsil]').forEach((b) => (b.onclick = () => {
     if (!b.dataset.emin) { b.dataset.emin = '1'; b.textContent = 'Sil?'; b.style.color = 'var(--gider)'; b.style.fontWeight = '700'; return; }
