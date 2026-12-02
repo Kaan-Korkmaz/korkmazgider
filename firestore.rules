@@ -30,5 +30,16 @@ service cloud.firestore {
         allow read, write: if koleksiyon in ['tx', 'subs', 'debts'] && uye(hid);
       }
     }
+    // BPT (kişisel antrenör) — her kullanıcı yalnız kendi verisi
+    match /fit/{uid} {
+      allow read, write: if girisli() && request.auth.uid == uid;
+      match /{rest=**} {
+        allow read, write: if girisli() && request.auth.uid == uid;
+      }
+    }
+    // Merkez (kullanıcının özel hayat/iş uygulaması) — yalnızca sahibi
+    match /merkez/{uid}/{rest=**} {
+      allow read, write: if girisli() && request.auth.uid == uid && uid == 'xMp4IAZ1ImcuTqUrEGBKKjc4rn22';
+    }
   }
 }
