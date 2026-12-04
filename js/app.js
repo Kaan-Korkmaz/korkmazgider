@@ -10,7 +10,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, AKIS, grupBul, kategoriAyarUygula, kategoriAyarKopya, urunAnahtar, urunTekille } from './parser.js';
 
-const SURUM = '2.20.0';
+const SURUM = '2.20.1';
 
 // ---------- Tema (gece modu) ----------
 function temaAl() { try { return localStorage.getItem('kg-tema') || 'otomatik'; } catch { return 'otomatik'; } }
@@ -640,14 +640,24 @@ function kayitSil(id) {
     return;
   }
   const yedek = { ...t }; delete yedek.id;
-  yaz(deleteDoc(doc(kol('tx'), id))); odemeEtki(t, -1); borcIsaret(t, -1);
-  toast('Silindi', 'Geri Al', () => { yaz(setDoc(doc(kol('tx'), id), yedek)); odemeEtki(t, 1); borcIsaret(t, 1); }, 3000);
+  yaz(deleteDoc(doc(kol('tx'), id))); odemeEtki(t, -1); borcIsaret(t, -1); subIsaret(t, -1);
+  toast('Silindi', 'Geri Al', () => { yaz(setDoc(doc(kol('tx'), id), yedek)); odemeEtki(t, 1); borcIsaret(t, 1); subIsaret(t, 1); }, 3000);
+}
+// Üyelik ödemesi kaydı silinince üyeliğin o ayki "Ödendi" işareti de kalkar (o ay başka ödemesi yoksa); geri alınınca geri gelir
+function subIsaret(t, isaret) {
+  if (!t?.subId || !S.subs.some((s) => s.id === t.subId)) return;
+  const ay = (t.tarih || '').slice(0, 7); if (!ay) return;
+  const ref = doc(kol('subs'), t.subId);
+  if (isaret > 0) { yaz(updateDoc(ref, { odenenAylar: arrayUnion(ay) })); return; }
+  const baska = S.tx.some((x) => x.id !== t.id && x.subId === t.subId && (x.tarih || '').startsWith(ay));
+  if (!baska) yaz(updateDoc(ref, { odenenAylar: arrayRemove(ay) }));
 }
 // Kart ödemesi kaydı silinince kartın o ayki "Ödendi" işareti de kalkar (o ay başka ödeme yoksa); geri alınınca geri gelir
 function borcIsaret(t, isaret) {
   if (!(t?.tur === 'gider' && t.kategori === 'borc' && t.borcId) || !S.debts.some((d) => d.id === t.borcId)) return;
   const ay = (t.tarih || '').slice(0, 7); if (!ay) return;
   const ref = doc(kol('debts'), t.borcId);
+  if (t.taksitDustu) yaz(updateDoc(ref, { kalanTaksit: increment(-isaret) })); // bu ödeme bir taksit düşmüştü: silinince geri gelir
   if (isaret > 0) { yaz(updateDoc(ref, { odenenAylar: arrayUnion(ay) })); return; }
   const baska = S.tx.some((x) => x.id !== t.id && x.tur === 'gider' && x.kategori === 'borc' && x.borcId === t.borcId && (x.tarih || '').startsWith(ay));
   if (!baska) yaz(updateDoc(ref, { odenenAylar: arrayRemove(ay) }));
@@ -1752,6 +1762,8 @@ function kayitSheet(t, taslak, tekParca = false) {
       } else {
         yaz(setDoc(doc(kol('tx'), t.id), { ...veri, kimle: k2 || deleteField(), odeme: o2 || deleteField(), duzenleyen: S.user.uid, duzenleme: serverTimestamp() }, { merge: true }));
         odemeEtki(t, -1); odemeEtki({ ...t, ...veri, odeme: o2 }, 1); // eski etkisini geri al, yenisini uygula
+        // Kart ödemesinin ayı ya da kategorisi değiştiyse "Ödendi" işareti ve taksit sayısı da yeni hâle taşınır
+        if (t.kategori === 'borc' && (veri.kategori !== 'borc' || (veri.tarih || '').slice(0, 7) !== (t.tarih || '').slice(0, 7))) { borcIsaret(t, -1); borcIsaret({ ...t, ...veri }, 1); }
       }
       sheetKapat(); toast(yeni ? 'Kaydedildi' : 'Güncellendi');
     };
@@ -2423,7 +2435,7 @@ function aktarSheet(t, kaynak0) {
 // eski: düzenlenen kayıt (önce etkisi geri alınıp silinir)
 function aktarKaydet(v, eski) {
   const { tutar, kaynak, hedef, tarih, not } = v;
-  if (eski) { yaz(deleteDoc(doc(kol('tx'), eski.id))); odemeEtki(eski, -1); }
+  if (eski) { yaz(deleteDoc(doc(kol('tx'), eski.id))); odemeEtki(eski, -1); borcIsaret(eski, -1); }
   const ref = doc(kol('tx'));
   const kim = eski?.kim || S.user.uid, ekleyen = eski?.ekleyen || S.user.uid;
   const geriAl = (veri, mesaj) => toast(mesaj, 'Geri Al', () => { yaz(deleteDoc(ref)); odemeEtki(veri, -1); }, 4500);
@@ -2431,9 +2443,12 @@ function aktarKaydet(v, eski) {
   if (borcluKart(hk)) {
     const veri = { tutar, tur: 'gider', kategori: 'borc', tarih, not: not || `${hk.banka} ödemesi`, urun: `${hk.banka} ödemesi`, kim, ekleyen,
       borcId: hk.id, borcDus: true, odeme: kaynak, zaman: serverTimestamp() };
+    // Düzenlenen eski kayıt taksiti zaten düşmüşse (işaretsiz eski kayıt) ikinci kez düşülmez
+    const taksitDus = !!(hk.kalanTaksit && hk.taksit) && !(eski && eski.borcId === hk.id && !eski.taksitDustu);
+    if (taksitDus) veri.taksitDustu = true;
     yaz(setDoc(ref, veri)); odemeEtki(veri, 1);
     const g = { odenenAylar: arrayUnion(tarih.slice(0, 7)) };
-    if (hk.kalanTaksit && hk.taksit) g.kalanTaksit = Math.max(0, hk.kalanTaksit - 1);
+    if (taksitDus) g.kalanTaksit = increment(-1);
     yaz(updateDoc(doc(kol('debts'), hk.id), g));
     return toast(`${kartKisa(hk)} ödemesi kaydedildi · ${hesapAd(kaynak)} −${para(tutar)}`);
   }
@@ -2585,9 +2600,11 @@ function odemeSheet(d) {
       const tarih = f.get('tarih') || bugunS();
       const veri = { tutar, tur: 'gider', kategori: 'borc', tarih, not: `${d.banka} ödemesi`, urun: `${d.banka} ödemesi`, kim: S.user.uid, ekleyen: S.user.uid, borcId: d.id,
         borcDus: !!f.get('dus'), ...(kaynak ? { odeme: kaynak } : {}), zaman: serverTimestamp() };
+      const taksitDus = !!(f.get('dus') && d.kalanTaksit && d.taksit);
+      if (taksitDus) veri.taksitDustu = true;
       yaz(addDoc(kol('tx'), veri)); odemeEtki(veri, 1);
       const g = { odenenAylar: arrayUnion(tarih.slice(0, 7)) };
-      if (f.get('dus') && d.kalanTaksit && d.taksit) g.kalanTaksit = Math.max(0, d.kalanTaksit - 1);
+      if (taksitDus) g.kalanTaksit = increment(-1);
       yaz(updateDoc(doc(kol('debts'), d.id), g));
       sheetKapat(); toast('Ödeme kaydedildi');
     };
@@ -2910,7 +2927,7 @@ function baglaAyar() {
   };
   $('#json').onclick = () => {
     const temiz = (l) => l.map(({ zaman, duzenleme, ...r }) => r);
-    indir(`korkmazgider-yedek-${bugunS()}.json`, JSON.stringify({ surum: SURUM, tarih: new Date().toISOString(), uyeler: S.hane.names, tx: temiz(S.tx), subs: temiz(S.subs), debts: temiz(S.debts) }, null, 2), 'application/json');
+    indir(`korkmazgider-yedek-${bugunS()}.json`, JSON.stringify({ surum: SURUM, tarih: new Date().toISOString(), uyeler: S.hane.names, hane: (({ geminiAnahtar, ...r }) => r)(S.hane), tx: temiz(S.tx), subs: temiz(S.subs), debts: temiz(S.debts) }, null, 2), 'application/json');
   };
   $('#cikis').onclick = cikisSor;
 }
