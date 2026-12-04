@@ -10,7 +10,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, AKIS, grupBul, kategoriAyarUygula, kategoriAyarKopya, urunAnahtar, urunTekille } from './parser.js';
 
-const SURUM = '2.20.1';
+const SURUM = '2.21.0';
 
 // ---------- Tema (gece modu) ----------
 function temaAl() { try { return localStorage.getItem('kg-tema') || 'otomatik'; } catch { return 'otomatik'; } }
@@ -598,7 +598,7 @@ function satirTx(t) {
   return `<button class="satir" data-tx="${t.id}">
     ${katIkon(t.kategori)}
     <span class="orta"><span class="baslik">${esc(t.not || k.ad)}</span>
-      <span class="detay">${kisiRozet(t.kim)}<span>${esc(k.ad)}${t.kimle ? ` · ${esc(kimleAd(t.kimle))}` : ''}${t.doviz ? ` · ${paraF.format(t.doviz.miktar)} ${PB[t.doviz.kod] || t.doviz.kod}` : ''}${t.taksit > 1 ? ` · ${t.taksit} taksit` : ''}</span>${odemeEtiket(t)}</span></span>
+      <span class="detay">${kisiRozet(t.kim)}<span>${esc(k.ad)}${t.kimle ? ` · ${esc(kimleAd(t.kimle))}` : ''}${t.doviz ? ` · ${paraF.format(t.doviz.miktar)} ${PB[t.doviz.kod] || t.doviz.kod}` : ''}</span>${odemeEtiket(t)}</span></span>
     <span class="tutar ${t.tur}-y">${t.tur === 'gelir' ? '+' : '−'}${para(t.tutar)}</span>
   </button>`;
 }
@@ -657,7 +657,6 @@ function borcIsaret(t, isaret) {
   if (!(t?.tur === 'gider' && t.kategori === 'borc' && t.borcId) || !S.debts.some((d) => d.id === t.borcId)) return;
   const ay = (t.tarih || '').slice(0, 7); if (!ay) return;
   const ref = doc(kol('debts'), t.borcId);
-  if (t.taksitDustu) yaz(updateDoc(ref, { kalanTaksit: increment(-isaret) })); // bu ödeme bir taksit düşmüştü: silinince geri gelir
   if (isaret > 0) { yaz(updateDoc(ref, { odenenAylar: arrayUnion(ay) })); return; }
   const baska = S.tx.some((x) => x.id !== t.id && x.tur === 'gider' && x.kategori === 'borc' && x.borcId === t.borcId && (x.tarih || '').startsWith(ay));
   if (!baska) yaz(updateDoc(ref, { odenenAylar: arrayRemove(ay) }));
@@ -1111,7 +1110,6 @@ function ekleSayfa() {
         <div id="fis-satirlar"></div><div id="fis-kalan" class="fis-kalan gizli"></div></div>` : ''}
       <div class="odeme-baslik">${gelir ? 'Nereye yattı?' : 'Nasıl ödendi?'}</div><div id="e-odeme">${A.yemekKarti ? odemeSecim((() => { const k = S.debts.find((d) => d.tur === 'yemek' && kartSahip(d) === S.user.uid); return k ? { tip: 'kart', kartId: k.id } : null; })(), { gelir, yemek: true })
         : odemeSecim(S.hane.sonOdeme?.[E.kat] && (A.sabit || gelir) && !A.kisiler ? S.hane.sonOdeme[E.kat] : !gelir ? anaHesap() : null, { gelir })}</div>
-      ${gelir ? '' : `<div id="e-taksit" class="gizli"><div class="odeme-baslik">Taksit</div><div class="taksit-secim">${[1, 2, 3, 4, 6, 9, 12].map((n) => `<button type="button" data-taksit="${n}" class="${n === 1 ? 'secili' : ''}">${n === 1 ? 'Tek Çekim' : n}</button>`).join('')}</div></div>`}
       <button class="btn ana tam buyuk-btn" id="kaydet">${gelir ? 'Geliri Kaydet' : 'Kaydet'}</button>
       <div class="ek-secenek"><button type="button" id="gun-btn">📅 <span id="gun-yazi">Bugün</span></button></div>
       <input type="date" id="tarih-sec" class="gizli" value="${bugunS()}" max="${bugunS()}">
@@ -1286,10 +1284,8 @@ function baglaEkle() {
     if (ac) notInp.focus(); else if (!notInp.value.trim()) notInp.value = '';
   };
   notInp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); notInp.blur(); } };
-  let odeme = null, taksit = 1;
-  const taksitGoster = () => { const k = odeme?.tip === 'kart' && S.debts.find((d) => d.id === odeme.kartId); $('#e-taksit')?.classList.toggle('gizli', !(k && k.tur === 'kart')); if (!(k && k.tur === 'kart')) taksit = 1; };
-  if ($('#e-odeme')) odemeBagla($('#e-odeme'), (o) => { odeme = o; taksitGoster(); });
-  app.querySelectorAll('[data-taksit]').forEach((b) => (b.onclick = () => { taksit = +b.dataset.taksit; app.querySelectorAll('[data-taksit]').forEach((x) => x.classList.toggle('secili', x === b)); }));
+  let odeme = null;
+  if ($('#e-odeme')) odemeBagla($('#e-odeme'), (o) => { odeme = o; });
   // Para birimi: ₺ simgesine dokun → $ → € → ₺ (TCMB kuruyla TL'ye çevrilir)
   let pb = 'TRY', kur = null;
   const kurYaz = () => {
@@ -1340,7 +1336,7 @@ function baglaEkle() {
     if (A.yemekKarti && odeme?.tip === 'kart') { const yk = S.debts.find((x) => x.id === odeme.kartId); if (yk) { urun = `${kartKisa(yk)} yüklemesi`; kimUid = kartSahip(yk) || kimUid; } }
     const ad = urun || kategori(E.kat).ad;
     const veri = { tutar, tur: grup?.gelir ? 'gelir' : 'gider', kategori: E.kat, urun: ad, icerik: A.coklu ? coklu : urun ? [urun] : [], not: not ? `${ad} · ${not}` : ad,
-      tarih, kim: kimUid, ekleyen: S.user.uid, zaman: serverTimestamp(), ...(A.kim && kim ? { kimle: kim } : {}), ...doviz, ...(odeme ? { odeme } : {}), ...(taksit > 1 && !grup?.gelir ? { taksit } : {}) };
+      tarih, kim: kimUid, ekleyen: S.user.uid, zaman: serverTimestamp(), ...(A.kim && kim ? { kimle: kim } : {}), ...doviz, ...(odeme ? { odeme } : {}) };
     const gecerli = parcalar.filter((p) => parcaTop(p) > 0).map((p) => ({ ...p, adet: p.adet || 1, top: parcaTop(p) }));
     if (gecerli.length) {
       if (pb !== 'TRY') { toast('Fişi bölmek için tutarı ₺ olarak yaz'); return; }
@@ -1762,7 +1758,7 @@ function kayitSheet(t, taslak, tekParca = false) {
       } else {
         yaz(setDoc(doc(kol('tx'), t.id), { ...veri, kimle: k2 || deleteField(), odeme: o2 || deleteField(), duzenleyen: S.user.uid, duzenleme: serverTimestamp() }, { merge: true }));
         odemeEtki(t, -1); odemeEtki({ ...t, ...veri, odeme: o2 }, 1); // eski etkisini geri al, yenisini uygula
-        // Kart ödemesinin ayı ya da kategorisi değiştiyse "Ödendi" işareti ve taksit sayısı da yeni hâle taşınır
+        // Kart ödemesinin ayı ya da kategorisi değiştiyse "Ödendi" işareti de yeni aya taşınır
         if (t.kategori === 'borc' && (veri.kategori !== 'borc' || (veri.tarih || '').slice(0, 7) !== (t.tarih || '').slice(0, 7))) { borcIsaret(t, -1); borcIsaret({ ...t, ...veri }, 1); }
       }
       sheetKapat(); toast(yeni ? 'Kaydedildi' : 'Güncellendi');
@@ -1939,7 +1935,7 @@ function baglaRapor() {
 }
 
 // ----- Borç & Üyelik (Kartlarım + Üyelikler) -----
-const BORC_TUR = { kart: 'Kredi Kartı', banka: 'Banka Kartı', yemek: 'Yemek Kartı', kredi: 'Kredi (Taksitli)', kmh: 'Ek Hesap (KMH)', kisi: 'Kişiye Borç', diger: 'Diğer' };
+const BORC_TUR = { kart: 'Kredi Kartı', banka: 'Banka Kartı', yemek: 'Yemek Kartı', kredi: 'Kredi', kmh: 'Ek Hesap (KMH)', kisi: 'Kişiye Borç', diger: 'Diğer' };
 const kartMi = (d) => d.tur === 'kart' || d.tur === 'banka';
 // BDDK (19.11.2026): limit ≤100 bin %20, 100-200 bin %30, 200 bin üstü %40 (dönem borcu üzerinden)
 function asgariOran(limit) { return !limit || limit <= 100000 ? 0.2 : limit <= 200000 ? 0.3 : 0.4; }
@@ -2190,18 +2186,16 @@ function kartDetay(d) {
     ${banka ? `<div class="borc"><div class="izgara"><div class="vurgu"><b>${para(d.bakiye || 0)}</b><span>${d.tur === 'yemek' ? 'Karttaki Bakiye' : 'Hesaptaki Para'}</span></div></div></div>` : ''}
     ${banka ? '' : `<div class="borc"><div class="izgara">
       ${kutu(para(d.kalan), 'Güncel Borç')}
-      ${kutu(para(odeme), d.tur === 'kart' ? (d.asgari ? 'Asgari Ödeme' : `Asgari (%${asgariOran(d.limit) * 100})`) : d.tur === 'kmh' ? 'Aylık Faiz (En Az)' : d.taksit ? 'Aylık Taksit' : 'Aylık Ödeme', 'vurgu')}
+      ${kutu(para(odeme), d.tur === 'kart' ? (d.asgari ? 'Asgari Ödeme' : `Asgari (%${asgariOran(d.limit) * 100})`) : d.tur === 'kmh' ? 'Aylık Faiz (En Az)' : 'Aylık Ödeme', 'vurgu')}
       ${kutu('%' + paraF.format(d.faiz || 0), 'Aylık Faiz')}
       ${d.limit ? kutu(para(d.limit), 'Limit') : ''}
       ${d.limit && d.tur === 'kart' ? kutu(para(Math.max(0, d.limit - (d.kalan || 0))), `Kullanılabilir · %${Math.round(((d.kalan || 0) / d.limit) * 100)} dolu`) : ''}
-      ${d.kalanTaksit ? kutu(d.kalanTaksit, 'Kalan Taksit') : ''}
     </div></div>
     ${faizT ? `<p class="ipucu" style="margin:10px 0 0">${d.tur === 'kmh' ? `Bu borç ek hesapta kaldıkça ayda ~${para(faizT)} faiz işler (vergiler hariç, yaklaşık).` : `Sadece asgariyi ödersen ~${para(faizT)} faiz işler (vergiler hariç, yaklaşık).`}</p>` : ''}
     ${d.tur === 'kart' && !d.faiz ? '<p class="ipucu" style="margin:10px 0 0">Faiz oranı girilmemiş; faiz hesabı için Düzenle’den aylık faizi ekle.</p>' : ''}
     ${!d.limit && d.tur === 'kart' ? '<p class="ipucu" style="margin:10px 0 0">Limit girilmemiş; asgari %20 sayıldı. Düzenle\'den limit ekle.</p>' : ''}`}
     ${uy.length ? `<div class="uye-liste"><div class="uye-baslik">Bu karttaki üyelikler · ${para(uyTop)}/ay${banka ? '' : ' <small>(ödenince borca eklenir)</small>'}</div>
       ${uy.map((s) => `<div class="uye-mini">${subLogo(s, 24)}<span>${esc(s.ad)}</span><b>${para(s.tutar)}</b></div>`).join('')}</div>` : ''}
-    ${taksitler(d)}
     ${kartHarcama(d)}
     ${d.not ? `<p class="ipucu">${esc(d.not)}</p>` : ''}
     <div style="display:grid;gap:8px;margin-top:16px">
@@ -2240,17 +2234,6 @@ function faizSheet(d) {
       sheetKapat(); toast(`${para(tutar)} ${kartKisa(d)} borcuna eklendi`);
     };
   });
-}
-// Kredi kartında devam eden taksitler (aylık tutar, kalan ay)
-function taksitler(d) {
-  const b = new Date(), ayNo = b.getFullYear() * 12 + b.getMonth();
-  const l = S.tx.filter((t) => t.taksit > 1 && t.odeme?.tip === 'kart' && t.odeme.kartId === d.id).map((t) => {
-    const [y, m] = t.tarih.split('-').map(Number); const gecen = ayNo - (y * 12 + m - 1);
-    return { t, kalanAy: t.taksit - gecen, aylik: t.tutar / t.taksit };
-  }).filter((x) => x.kalanAy > 0);
-  if (!l.length) return '';
-  return `<div class="uye-liste"><div class="uye-baslik">Devam eden taksitler · ayda ${para(l.reduce((a, x) => a + x.aylik, 0))}</div>
-    ${l.map((x) => `<div class="uye-mini"><span>${esc(kalemAdi(x.t))} <small>${x.kalanAy}/${x.t.taksit} ay kaldı</small></span><b>${para(x.aylik)}/ay</b></div>`).join('')}</div>`;
 }
 // Ek hesap faizi: her ay faiz gününde otomatik borca eklenir (iki telefon aynı anda açsa da bir kez — işlem kimliği sabit)
 let faizCalisti = false;
@@ -2336,11 +2319,10 @@ function borcSheet(d) {
       <div class="yan-yana f-borc">
         <label class="alan"><span>Aylık Faiz (%)</span><input name="faiz" inputmode="decimal" value="${esc(sayiAlan(d.faiz))}" placeholder="Örn: 3,58"></label>
         <label class="alan f-kart"><span>Kart Limiti (₺)</span><input name="limit" inputmode="decimal" value="${esc(sayiAlan(d.limit))}" placeholder="Asgari oranı için"></label>
-        <label class="alan f-kredi"><span>Kalan Taksit Sayısı</span><input name="kalanTaksit" type="number" min="0" inputmode="numeric" value="${esc(d.kalanTaksit || '')}"></label>
       </div>
       <div class="yan-yana f-borc">
         <label class="alan f-kart"><span>Asgari Ödeme (₺)</span><input name="asgari" inputmode="decimal" value="${esc(sayiAlan(d.asgari))}" placeholder="Boşsa hesaplanır"></label>
-        <label class="alan f-kredi"><span>Aylık Taksit (₺)</span><input name="taksit" inputmode="decimal" value="${esc(sayiAlan(d.taksit))}"></label>
+        <label class="alan f-kredi"><span>Aylık Ödeme (₺)</span><input name="taksit" inputmode="decimal" value="${esc(sayiAlan(d.taksit))}"></label>
       </div>
       <p class="ipucu f-kart" style="margin:0 0 12px">Asgari ödeme boşsa limite göre hesaplanır: 100 bin ₺'ye kadar %20, 200 bin ₺'ye kadar %30, üstü %40 (BDDK, Kasım 2026). Ekstrendeki tutarı yazarsan o geçerli olur.</p>
       <label class="alan"><span>Not</span><input name="not" value="${esc(d.not || '')}"></label>
@@ -2366,7 +2348,7 @@ function borcSheet(d) {
         banka: f.get('banka').trim(), tur, kalan: banka ? 0 : sayi(f.get('kalan')), gun: banka ? null : (parseInt(f.get('gun'), 10) || null),
         faiz: banka ? null : (sayi(f.get('faiz')) || null),
         limit: tur === 'kart' ? (sayi(f.get('limit')) || null) : null, asgari: tur === 'kart' ? (sayi(f.get('asgari')) || null) : null,
-        taksit: tur !== 'kart' && !banka ? (sayi(f.get('taksit')) || null) : null, kalanTaksit: tur !== 'kart' && !banka ? (parseInt(f.get('kalanTaksit'), 10) || null) : null,
+        taksit: tur !== 'kart' && !banka ? (sayi(f.get('taksit')) || null) : null,
         not: f.get('not').trim(), kisa: f.get('kisa').trim() || null, renk: f.get('renk') || null, sahip: f.get('sahip') || null,
         ...(tur === 'yemek' ? { bakiye: Math.round(sayi(f.get('bakiye')) * 100) / 100 } : {}),
       };
@@ -2443,12 +2425,8 @@ function aktarKaydet(v, eski) {
   if (borcluKart(hk)) {
     const veri = { tutar, tur: 'gider', kategori: 'borc', tarih, not: not || `${hk.banka} ödemesi`, urun: `${hk.banka} ödemesi`, kim, ekleyen,
       borcId: hk.id, borcDus: true, odeme: kaynak, zaman: serverTimestamp() };
-    // Düzenlenen eski kayıt taksiti zaten düşmüşse (işaretsiz eski kayıt) ikinci kez düşülmez
-    const taksitDus = !!(hk.kalanTaksit && hk.taksit) && !(eski && eski.borcId === hk.id && !eski.taksitDustu);
-    if (taksitDus) veri.taksitDustu = true;
     yaz(setDoc(ref, veri)); odemeEtki(veri, 1);
     const g = { odenenAylar: arrayUnion(tarih.slice(0, 7)) };
-    if (taksitDus) g.kalanTaksit = increment(-1);
     yaz(updateDoc(doc(kol('debts'), hk.id), g));
     return toast(`${kartKisa(hk)} ödemesi kaydedildi · ${hesapAd(kaynak)} −${para(tutar)}`);
   }
@@ -2600,11 +2578,8 @@ function odemeSheet(d) {
       const tarih = f.get('tarih') || bugunS();
       const veri = { tutar, tur: 'gider', kategori: 'borc', tarih, not: `${d.banka} ödemesi`, urun: `${d.banka} ödemesi`, kim: S.user.uid, ekleyen: S.user.uid, borcId: d.id,
         borcDus: !!f.get('dus'), ...(kaynak ? { odeme: kaynak } : {}), zaman: serverTimestamp() };
-      const taksitDus = !!(f.get('dus') && d.kalanTaksit && d.taksit);
-      if (taksitDus) veri.taksitDustu = true;
       yaz(addDoc(kol('tx'), veri)); odemeEtki(veri, 1);
       const g = { odenenAylar: arrayUnion(tarih.slice(0, 7)) };
-      if (taksitDus) g.kalanTaksit = increment(-1);
       yaz(updateDoc(doc(kol('debts'), d.id), g));
       sheetKapat(); toast('Ödeme kaydedildi');
     };
