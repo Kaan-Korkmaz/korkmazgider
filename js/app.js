@@ -10,7 +10,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, AKIS, grupBul, kategoriAyarUygula, kategoriAyarKopya, urunAnahtar, urunTekille } from './parser.js';
 
-const SURUM = '2.21.0';
+const SURUM = '2.22.0';
 
 // ---------- Tema (gece modu) ----------
 function temaAl() { try { return localStorage.getItem('kg-tema') || 'otomatik'; } catch { return 'otomatik'; } }
@@ -515,7 +515,7 @@ function ciz(guncelleme = false) {
   // Bütçe / Claude Notları yazarken gelen güncelleme yazılanı silmesin
   if (guncelleme && (S.sekme === 'butce' || S.sekme === 'claude' || S.sekme === 'maasplan') && document.activeElement?.matches?.('input, textarea')) return;
   // Not / alışveriş yazarken gelen güncelleme yazıyı silmesin
-  const koru = ['not-yeni', 'al-yeni', 'cn-yeni', 'cn-duz', 'on-para', 'on-kalsin', 'mp-gun'].map((id) => { const el = document.getElementById(id); return el && [id, el.value, document.activeElement === el]; }).filter(Boolean);
+  const koru = ['kayit-ara', 'not-yeni','al-yeni', 'cn-yeni', 'cn-duz', 'on-para', 'on-kalsin', 'mp-gun'].map((id) => { const el = document.getElementById(id); return el && [id, el.value, document.activeElement === el]; }).filter(Boolean);
   const kayma = window.scrollY;
   const sayfalar = { ana: anaSayfa, kayitlar: kayitlarSayfa, rapor: raporSayfa, kartlar: cuzdanSayfa, notlar: notlarSayfa, kapanis: kapanisSayfa, ayar: ayarSayfa, kategoriler: kategorilerSayfa, transfer: transferSayfa, claude: claudeSayfa, butce: butceSayfa, maasplan: maasplanSayfa };
   const acikDetay = new Set([...app.querySelectorAll('details[open][data-ac]')].map((d) => d.dataset.ac));
@@ -568,6 +568,7 @@ function sekmeGit(hedef, geri = false) {
   const ayni = hedef === S.sekme;
   KONUM[S.sekme] = window.scrollY;
   if (hedef === 'ana') S.ekle = { adim: 'grup' };
+  if (!ayni) S.kayitAra = ''; // başka sayfaya geçince arama sıfırlanır
   S.sekme = hedef; ciz();
   window.scrollTo(0, !ayni && (geri || MENU_SEKME.includes(hedef)) ? (KONUM[hedef] || 0) : 0);
 }
@@ -628,8 +629,22 @@ function gunGrupla(liste, limit = Infinity, kaydir = false) {
 function kayitlarSayfa() {
   const limit = S.kayitLimit || 150;
   return `<div class="ust"><div style="flex:1"><h1>Kayıtlar</h1><div class="alt">Sola çek: Sil · Sağa çek: Güncelle</div></div>${ayarBtn()}</div>
-  ${gunGrupla(S.tx, limit, true)}
-  ${S.tx.length > limit ? '<button class="btn tam" id="daha" style="margin-top:14px">Daha Fazla Göster</button>' : ''}`;
+  <div class="ara-kutu"><input id="kayit-ara" type="search" placeholder="Ara: market, bira, 450, garanti…" autocomplete="off" autocapitalize="off" enterkeyhint="search" value="${esc(S.kayitAra || '')}"><button type="button" id="ara-sil" aria-label="Aramayı temizle" class="${S.kayitAra ? '' : 'gizli'}">✕</button></div>
+  <div id="kayit-liste">${kayitListeHTML(limit)}</div>`;
+}
+// Kayıt arama: yazılan her kelime kayıtta geçmeli (ad, not, kategori, kart, kişi, tarih, tutar)
+function kayitEsles(t, kel) {
+  const o = [t.not, t.urun, t.tur === 'transfer' ? 'aktarım transfer' : kategori(t.kategori).ad, t.odeme ? hesapAd(t.odeme) : '', t.hedef ? hesapAd(t.hedef) : '',
+    t.kim === 'ortak' ? 'ortak' : kisiAdi(t.kim), gunAdi(t.tarih || ''), t.tarih, String(t.tutar ?? '').replace('.', ','), paraF.format(t.tutar || 0), t.tur].join(' ').toLocaleLowerCase('tr-TR');
+  return kel.every((k) => o.includes(k));
+}
+function kayitListeHTML(limit) {
+  const kel = (S.kayitAra || '').toLocaleLowerCase('tr-TR').split(/\s+/).filter(Boolean);
+  if (!kel.length) return `${gunGrupla(S.tx, limit, true)}${S.tx.length > limit ? '<button class="btn tam" id="daha" style="margin-top:14px">Daha Fazla Göster</button>' : ''}`;
+  const l = S.tx.filter((t) => kayitEsles(t, kel));
+  if (!l.length) return '<div class="liste"><div class="bos">Eşleşen kayıt yok.</div></div>';
+  const T = topla(l);
+  return `<div class="alt-ozet">${l.length} kayıt${T.gider ? ` · gider ${para(T.gider)}` : ''}${T.gelir ? ` · gelir ${para(T.gelir)}` : ''}</div>${gunGrupla(l, 300, true)}`;
 }
 function kayitSil(id) {
   const t = S.tx.find((x) => x.id === id); if (!t) return;
@@ -662,6 +677,14 @@ function borcIsaret(t, isaret) {
   if (!baska) yaz(updateDoc(ref, { odenenAylar: arrayRemove(ay) }));
 }
 function baglaKayitlar() {
+  const ara = $('#kayit-ara');
+  if (ara) {
+    // Yazarken yalnız liste yenilenir: klavye kapanmaz
+    const yenile = () => { S.kayitAra = ara.value; $('#ara-sil').classList.toggle('gizli', !ara.value); $('#kayit-liste').innerHTML = kayitListeHTML(S.kayitLimit || 150); baglaKayitlar(); };
+    ara.oninput = yenile;
+    ara.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); ara.blur(); } };
+    $('#ara-sil').onclick = () => { ara.value = ''; yenile(); };
+  }
   $('#daha')?.addEventListener('click', () => { S.kayitLimit = (S.kayitLimit || 150) + 150; ciz(true); });
   const ACIK = 104;           // buton genişliği
   const ESIK = 40;            // ikinci çekişte işlem eşiği
@@ -1484,7 +1507,7 @@ function kapanisSayfa() {
   ${secilmemis.length ? secilmemis.map((t) => `<div class="kart kp-kayit" data-kp="${t.id}"><div class="kp-ust"><span>${kategori(t.kategori).ikon} ${esc(kalemAdi(t) === 'Belirtilmemiş' ? kategori(t.kategori).ad : kalemAdi(t))} <small>${gunAdi(t.tarih)}</small></span><b>${para(t.tutar)}</b></div>${odemeSecim(null)}</div>`).join('')
     : '<div class="kart"><div class="bos">Hepsi tamam ✓</div></div>'}
   ${k === 0 ? `<h2>2 · Bu ay ödenmemiş üyelikler <small>${odenmedi.length}</small></h2>
-  ${odenmedi.length ? `<div class="liste">${odenmedi.map((x) => `<div class="satir sub-satir"><span class="sub-ac">${subLogo(x)}<span class="orta"><span class="baslik">${esc(x.ad)}</span><span class="detay">${odemeDurum(x)}</span></span><span class="tutar">${para(x.tutar)}</span></span><button class="sub-ode" data-sub-ode="${x.id}">Ödendi</button></div>`).join('')}</div>` : '<div class="kart"><div class="bos">Hepsi ödendi ✓</div></div>'}` : ''}
+  ${odenmedi.length ? `<div class="liste">${odenmedi.map((x) => `<div class="satir sub-satir"><span class="sub-ac">${subLogo(x)}<span class="orta"><span class="baslik">${esc(x.ad)}</span><span class="detay">${odemeDurum(x)}</span></span><span class="tutar">${para(x.tutar)}</span></span><button class="sub-ode" data-sub-ode="${x.id}">Ödedim ✓</button></div>`).join('')}</div>` : '<div class="kart"><div class="bos">Hepsi ödendi ✓</div></div>'}` : ''}
   <h2>3 · Bankayla eşitle</h2>
   <p class="ipucu" style="margin-top:-4px">Ekstrendeki / bankadaki güncel borcu yaz. Fazlası faiz, ücret ya da vergidir; "Faiz & Ücret" gideri olarak eklenir.</p>
   <div class="kart">${borclu.map((d) => `<div class="esitle"><span>${kartMini(d, 'kucuk')} ${esc(kartKisa(d))}<small>uygulamada ${para(d.kalan || 0)}</small></span>
@@ -2010,7 +2033,7 @@ function uyelikSayfa() {
         <span class="orta"><span class="baslik">${esc(s.ad)}</span>
           <span class="detay">${s.aktif === false ? '<span>Durduruldu</span>' : yakin || odendi ? odemeDurum(s) : `<span>Her ayın ${ekli(s.gun)}</span>`}${kart ? `<span>· ${esc(kart.banka)}</span>` : ''}</span></span>
         <span class="tutar">${para(s.tutar)}</span></button>
-      ${yakin ? `<button class="sub-ode" data-sub-ode="${s.id}">Ödendi</button>` : ''}
+      ${yakin ? `<button class="sub-ode" data-sub-ode="${s.id}">Ödedim ✓</button>` : ''}
     </div>`;
   };
   return `
@@ -2187,7 +2210,7 @@ function kartDetay(d) {
     ${banka ? '' : `<div class="borc"><div class="izgara">
       ${kutu(para(d.kalan), 'Güncel Borç')}
       ${kutu(para(odeme), d.tur === 'kart' ? (d.asgari ? 'Asgari Ödeme' : `Asgari (%${asgariOran(d.limit) * 100})`) : d.tur === 'kmh' ? 'Aylık Faiz (En Az)' : 'Aylık Ödeme', 'vurgu')}
-      ${kutu('%' + paraF.format(d.faiz || 0), 'Aylık Faiz')}
+      ${kutu(d.faiz ? '%' + paraF.format(d.faiz) : '—', d.faiz ? 'Aylık Faiz' : 'Aylık Faiz (girilmedi)')}
       ${d.limit ? kutu(para(d.limit), 'Limit') : ''}
       ${d.limit && d.tur === 'kart' ? kutu(para(Math.max(0, d.limit - (d.kalan || 0))), `Kullanılabilir · %${Math.round(((d.kalan || 0) / d.limit) * 100)} dolu`) : ''}
     </div></div>

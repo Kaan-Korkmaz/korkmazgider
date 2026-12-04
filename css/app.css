@@ -773,3 +773,9 @@ body.klavye-acik .sheet { bottom: var(--klavye); max-height: calc(var(--vvh, 100
 .uyari-satir .uy-orta small { white-space: normal; }
 .uyari-satir .uy-orta small.gecti { color: var(--gider); }
 .param-satir .kart-mini { flex: none; }
+/* v2.22 — Kayıtlarda arama */
+.ara-kutu { position: relative; margin: 0 0 12px; }
+.ara-kutu input { width: 100%; height: 46px; border-radius: 14px; border: 1px solid var(--cizgi); background: var(--kart); color: inherit; padding: 0 44px 0 14px; font-size: 16px; -webkit-appearance: none; appearance: none; }
+.ara-kutu input::-webkit-search-cancel-button { display: none; }
+.ara-kutu input:focus { outline: 2px solid var(--ana); outline-offset: -1px; }
+.ara-kutu button { position: absolute; right: 6px; top: 6px; width: 34px; height: 34px; border-radius: 10px; color: var(--soluk); font-size: 15px; }
