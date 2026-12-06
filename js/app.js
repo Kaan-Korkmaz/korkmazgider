@@ -10,7 +10,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, AKIS, grupBul, kategoriAyarUygula, kategoriAyarKopya, urunAnahtar, urunTekille } from './parser.js';
 
-const SURUM = '2.22.0';
+const SURUM = '2.23.0';
 
 // ---------- Tema (gece modu) ----------
 function temaAl() { try { return localStorage.getItem('kg-tema') || 'otomatik'; } catch { return 'otomatik'; } }
@@ -582,6 +582,12 @@ function baglaGenel() {
 function satirTx(t) {
   if (t._fis) {
     const top = t._fis.reduce((a, x) => a + x.tutar, 0);
+    if (t.odemeBol) return `<button class="satir" data-tx="${t.id}">
+    ${katIkon(t.kategori)}
+    <span class="orta"><span class="baslik">${esc(t.not || kategori(t.kategori).ad)} <small class="fis-adet">${t._fis.length} ödeme</small></span>
+      <span class="detay">${kisiRozet(t.kim)}<span>${t._fis.map((x) => `${esc(hesapAd(x.odeme))} ${para(x.tutar)}`).join(' · ')}</span></span></span>
+    <span class="tutar gider-y">−${para(top)}</span>
+  </button>`;
     return `<button class="satir" data-tx="${t.id}">
     <span class="ikon" style="background:${katRenk('market')}26;color:${katRenk('market')}">🧾</span>
     <span class="orta"><span class="baslik">Market fişi <small class="fis-adet">${t._fis.length} parça</small></span>
@@ -651,7 +657,7 @@ function kayitSil(id) {
   if (t.fisId) { // fişin bütün parçaları birlikte silinir
     const l = fisParcalar(t.fisId);
     l.forEach((x) => { yaz(deleteDoc(doc(kol('tx'), x.id))); odemeEtki(x, -1); });
-    toast('Fiş silindi', 'Geri Al', () => l.forEach((x) => { const y = { ...x }; delete y.id; yaz(setDoc(doc(kol('tx'), x.id), y)); odemeEtki(x, 1); }), 3500);
+    toast(t.odemeBol ? 'Bölünmüş ödeme silindi' : 'Fiş silindi', 'Geri Al', () => l.forEach((x) => { const y = { ...x }; delete y.id; yaz(setDoc(doc(kol('tx'), x.id), y)); odemeEtki(x, 1); }), 3500);
     return;
   }
   const yedek = { ...t }; delete yedek.id;
@@ -1133,6 +1139,8 @@ function ekleSayfa() {
         <div id="fis-satirlar"></div><div id="fis-kalan" class="fis-kalan gizli"></div></div>` : ''}
       <div class="odeme-baslik">${gelir ? 'Nereye yattı?' : 'Nasıl ödendi?'}</div><div id="e-odeme">${A.yemekKarti ? odemeSecim((() => { const k = S.debts.find((d) => d.tur === 'yemek' && kartSahip(d) === S.user.uid); return k ? { tip: 'kart', kartId: k.id } : null; })(), { gelir, yemek: true })
         : odemeSecim(S.hane.sonOdeme?.[E.kat] && (A.sabit || gelir) && !A.kisiler ? S.hane.sonOdeme[E.kat] : !gelir ? anaHesap() : null, { gelir })}</div>
+      ${!gelir && !A.yemekKarti ? `<button type="button" id="ob-ac" class="ob-ac" aria-expanded="false">➗ Ödemeyi Böl <small>birden fazla karttan / nakitten ödediysen</small></button>
+        <div id="ob-kutu" class="gizli"><div id="ob-satirlar"></div><button type="button" id="ob-ekle" class="ob-ekle">+ Ödeme Ekle</button><div id="ob-kalan" class="fis-kalan"></div></div>` : ''}
       <button class="btn ana tam buyuk-btn" id="kaydet">${gelir ? 'Geliri Kaydet' : 'Kaydet'}</button>
       <div class="ek-secenek"><button type="button" id="gun-btn">📅 <span id="gun-yazi">Bugün</span></button></div>
       <input type="date" id="tarih-sec" class="gizli" value="${bugunS()}" max="${bugunS()}">
@@ -1165,6 +1173,14 @@ function fisKaydet(taban, toplam, parcalar) {
 function fisSheet(fisId) {
   const l = fisParcalar(fisId); if (!l.length) return;
   const top = l.reduce((a, t) => a + t.tutar, 0), t0 = l[0];
+  if (t0.odemeBol) return sheetAc(`<h3>➗ Bölünmüş Ödeme · ${para(top)}</h3>
+    <p class="ipucu" style="margin:-6px 0 12px">${esc(t0.not || kategori(t0.kategori).ad)} · ${gunAdi(t0.tarih)} · ${esc(kisiAdi(t0.kim))}</p>
+    <div class="liste">${l.map((t) => `<button class="satir" data-parca="${t.id}">${katIkon(t.kategori)}<span class="orta"><span class="baslik">${esc(hesapAd(t.odeme))}</span><span class="detay"><span>%${Math.round((t.tutar / top) * 100)}</span></span></span><span class="tutar gider-y">−${para(t.tutar)}</span></button>`).join('')}</div>
+    <p class="ipucu" style="margin:8px 0 0">Her ödeme kendi kartına/nakde işlendi. Birine dokununca düzenleyebilirsin.</p>
+    <button class="btn tehlike tam" id="sil" style="margin-top:14px">Hepsini Sil</button>`, (sh) => {
+    sh.querySelectorAll('[data-parca]').forEach((b) => (b.onclick = () => kayitSheet(S.tx.find((x) => x.id === b.dataset.parca), null, true)));
+    $('#sil', sh).onclick = () => { if (confirmSil(sh)) { sheetKapat(); kayitSil(t0.id); } };
+  });
   sheetAc(`<h3>🧾 Market Fişi · ${para(top)}</h3>
     <p class="ipucu" style="margin:-6px 0 12px">${gunAdi(t0.tarih)} · ${esc(kisiAdi(t0.kim))} ${odemeEtiket(t0)}</p>
     <div class="liste">${l.map((t) => `<button class="satir" data-parca="${t.id}">${katIkon(t.kategori)}<span class="orta"><span class="baslik">${esc(kategori(t.kategori).ad)}${t.kategori !== 'market' ? ` · ${esc(t.urun || '')}` : ''}</span><span class="detay"><span>${t.adet ? `${t.adet} adet × ${para(t.birim || t.tutar / t.adet)}` : `%${Math.round((t.tutar / top) * 100)}`}</span></span></span><span class="tutar gider-y">−${para(t.tutar)}</span></button>`).join('')}</div>
@@ -1309,6 +1325,46 @@ function baglaEkle() {
   notInp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); notInp.blur(); } };
   let odeme = null;
   if ($('#e-odeme')) odemeBagla($('#e-odeme'), (o) => { odeme = o; });
+  // Ödemeyi böl: tek harcama birden fazla karttan/nakitten ödendiyse her ödeme ayrı kayıt (fisId ortak, odemeBol) → her kartın borcu/bakiyesi doğru işler
+  const bolum = []; let bolAcik = false;
+  const obSecenek = (sec) => `<option value="">Nereden?</option><option value="nakit"${sec === 'nakit' ? ' selected' : ''}>💵 Nakit</option>${odemeKartlari().map((d) => `<option value="${d.id}"${sec === d.id ? ' selected' : ''}>${esc(kartKisa(d))}${d.tur === 'yemek' ? ' 🍽️' : ''}</option>`).join('')}`;
+  const obKalan = () => Math.round((sayi(inp.value) - bolum.reduce((a, p) => a + (p.tutar || 0), 0)) * 100) / 100;
+  const obKalanYaz = () => {
+    const kut = $('#ob-kalan'); if (!kut || !bolAcik) return;
+    const k = obKalan();
+    kut.innerHTML = !sayi(inp.value) ? 'Önce toplam tutarı yukarı yaz' : k > 0.004 ? `Kalan: <b>${para(k)}</b>` : k < -0.004 ? `<b class="gider-y">Ödemeler toplamdan ${para(-k)} fazla</b>` : '✅ Toplam tamam';
+  };
+  const obCiz = () => {
+    const kut = $('#ob-satirlar'); if (!kut) return;
+    kut.innerHTML = bolum.map((p, i) => `<div class="fis-satir ob-satir" data-o="${i}"><select class="ob-hesap" aria-label="Nereden ödendi">${obSecenek(p.hesap)}</select>
+      <input class="ob-tutar" inputmode="decimal" placeholder="tutar" value="${esc(sayiAlan(p.tutar || ''))}" autocomplete="off" enterkeyhint="done"><button type="button" class="fs-sil" aria-label="Kaldır">✕</button></div>`).join('');
+    kut.querySelectorAll('.ob-satir').forEach((r) => {
+      const p = bolum[+r.dataset.o];
+      r.querySelector('.ob-hesap').onchange = (e) => { p.hesap = e.target.value; };
+      r.querySelector('.ob-tutar').oninput = (e) => { p.tutar = sayi(e.target.value); obKalanYaz(); };
+      r.querySelector('.ob-tutar').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } };
+      r.querySelector('.fs-sil').onclick = () => { bolum.splice(+r.dataset.o, 1); obCiz(); };
+    });
+    obKalanYaz();
+  };
+  if ($('#ob-ac')) {
+    $('#ob-ac').onclick = () => {
+      bolAcik = !bolAcik;
+      $('#ob-ac').classList.toggle('acik', bolAcik); $('#ob-ac').setAttribute('aria-expanded', String(bolAcik));
+      $('#ob-kutu').classList.toggle('gizli', !bolAcik); $('#e-odeme').classList.toggle('gizli', bolAcik);
+      bolum.length = 0;
+      if (!bolAcik) return;
+      bolum.push({ hesap: odeme?.tip === 'nakit' ? 'nakit' : odeme?.kartId || '', tutar: 0 }); // seçili kart ilk satıra gelir
+      obCiz();
+      if (sayi(inp.value) > 0) $('#ob-satirlar .ob-tutar')?.focus(); else inp.focus();
+    };
+    $('#ob-ekle').onclick = () => {
+      const k = obKalan();
+      bolum.push({ hesap: '', tutar: sayi(inp.value) > 0 && k > 0.004 ? k : 0 }); // yeni satır kalan tutarla gelir
+      obCiz();
+    };
+    inp.addEventListener('input', obKalanYaz);
+  }
   // Para birimi: ₺ simgesine dokun → $ → € → ₺ (TCMB kuruyla TL'ye çevrilir)
   let pb = 'TRY', kur = null;
   const kurYaz = () => {
@@ -1361,6 +1417,24 @@ function baglaEkle() {
     const veri = { tutar, tur: grup?.gelir ? 'gelir' : 'gider', kategori: E.kat, urun: ad, icerik: A.coklu ? coklu : urun ? [urun] : [], not: not ? `${ad} · ${not}` : ad,
       tarih, kim: kimUid, ekleyen: S.user.uid, zaman: serverTimestamp(), ...(A.kim && kim ? { kimle: kim } : {}), ...doviz, ...(odeme ? { odeme } : {}) };
     const gecerli = parcalar.filter((p) => parcaTop(p) > 0).map((p) => ({ ...p, adet: p.adet || 1, top: parcaTop(p) }));
+    if (bolAcik) {
+      const od = bolum.filter((p) => p.tutar > 0);
+      if (pb !== 'TRY') { toast('Ödemeyi bölmek için tutarı ₺ olarak yaz'); return; }
+      if (gecerli.length) { toast('Fişi bölme ile ödemeyi bölme birlikte olmuyor; birini kapat'); return; }
+      if (od.length < 2) { toast('En az 2 ödeme yaz ya da Ödemeyi Böl\'ü kapat'); return; }
+      if (od.some((p) => !p.hesap)) { toast('Her ödeme için kart ya da nakit seç'); return; }
+      const k = Math.round((tutar - od.reduce((a, p) => a + p.tutar, 0)) * 100) / 100;
+      if (k > 0.004) { toast(`${para(k)} açıkta kaldı; onu da bir ödemeye yaz`); return; }
+      if (k < -0.004) { toast(`Ödemeler toplamdan ${para(-k)} fazla`); return; }
+      const fisId = rastgeleKod(12);
+      for (const p of od) {
+        const kayit = { ...veri, tutar: p.tutar, odeme: p.hesap === 'nakit' ? { tip: 'nakit' } : { tip: 'kart', kartId: p.hesap }, fisId, fisToplam: tutar, odemeBol: true };
+        yaz(setDoc(doc(kol('tx')), kayit)); odemeEtki(kayit, 1);
+      }
+      inp.blur(); S.ekle = { adim: 'grup' }; ciz(); window.scrollTo(0, KONUM.anaGrup || 0);
+      toast(`${ad} · ${para(tutar)} · ${od.length} ödemeye bölündü`, 'Gör', () => fisSheet(fisId), 4000);
+      return;
+    }
     if (gecerli.length) {
       if (pb !== 'TRY') { toast('Fişi bölmek için tutarı ₺ olarak yaz'); return; }
       const pt = gecerli.reduce((a, p) => a + p.top, 0);

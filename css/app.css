@@ -740,6 +740,13 @@ body.klavye-acik .sheet { bottom: var(--klavye); max-height: calc(var(--vvh, 100
 .fis-satir .fs-top { min-width: 64px; text-align: right; font-size: 14px; }
 .fis-satir .fs-sil { color: var(--soluk); padding: 6px; }
 .fis-kalan { margin: 10px 2px 4px; font-size: 14.5px; }
+.ob-ac { display: block; width: 100%; text-align: left; margin: 2px 0 10px; padding: 10px 13px; border-radius: 14px; background: var(--kart2); border: 1.5px solid transparent; font-weight: 700; font-size: 14.5px; }
+.ob-ac small { font-weight: 500; color: var(--soluk); margin-left: 4px; }
+.ob-ac.acik { border-color: var(--ana); background: var(--ana-acik); }
+#ob-kutu { margin: -4px 0 12px; }
+.ob-satir select { flex: 1; min-width: 0; height: 38px; border-radius: 10px; border: 1px solid var(--cizgi); background: var(--kart); color: inherit; font-size: 16px; font-weight: 600; padding: 0 6px; }
+.ob-satir .ob-tutar { width: 104px; text-align: right; padding: 0 8px; }
+.ob-ekle { margin-top: 8px; padding: 9px 13px; border-radius: 999px; background: var(--kart2); font-weight: 700; font-size: 14px; }
 .fis-adet { font-weight: 600; color: var(--soluk); font-size: 12px; }
 
 /* v2.18 — Not yazma çubuğu altta sabit; alınan ürün kırmızı çizili */
