@@ -10,7 +10,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, AKIS, grupBul, kategoriAyarUygula, kategoriAyarKopya, urunAnahtar, urunTekille, adetBul } from './parser.js';
 
-const SURUM = '2.26.0';
+const SURUM = '2.27.0';
 
 // ---------- Tema (gece modu) ----------
 function temaAl() { try { return localStorage.getItem('kg-tema') || 'otomatik'; } catch { return 'otomatik'; } }
@@ -1014,9 +1014,10 @@ function kartSahip(d) {
   return uyeler.includes(d.ekleyen) ? d.ekleyen : null;
 }
 function kartMini(d, cls = '') {
-  const tur = d.tur === 'kart' ? 'KREDİ' : d.tur === 'kmh' ? 'EK HESAP' : d.tur === 'yemek' ? 'YEMEK' : 'BANKA';
-  const serit = d.tur === 'kmh' || d.tur === 'banka' ? '<em class="serit"></em>' : '';
-  return `<span class="kart-mini ${cls}" style="--k:${kartRenk(d)}">${serit}<i></i>${anaMi(d) ? '<em class="ana-yildiz" title="Ana hesap">★</em>' : ''}<b>${esc(kartKisa(d))}</b><small>${tur}</small></span>`;
+  // Tür renkten bağımsız ayırt edilir: banka kartı beyaz, ek hesap siyah şeritli; kredi kartı şeritsiz
+  const tur = { kart: 'KREDİ KARTI', banka: 'BANKA KARTI', kmh: 'EK HESAP', yemek: 'YEMEK KARTI', kredi: 'KREDİ BORCU', kisi: 'KİŞİYE BORÇ' }[d.tur] || 'BORÇ';
+  const cins = ['kart', 'banka', 'kmh', 'yemek'].includes(d.tur) ? d.tur : 'borc';
+  return `<span class="kart-mini t-${cins} ${cls}" style="--k:${kartRenk(d)}"><i></i>${anaMi(d) ? '<em class="ana-yildiz" title="Ana hesap">★</em>' : ''}<b>${esc(kartKisa(d))}</b><small>${tur}</small></span>`;
 }
 function odemeSecim(sec, secenek = {}) {
   const id = sec?.tip === 'kart' ? sec.kartId : sec?.tip === 'nakit' ? 'nakit' : null;

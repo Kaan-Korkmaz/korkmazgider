@@ -876,3 +876,16 @@ button.ay-satir:active, summary.ay-satir:active { background: var(--kart2); }
 .param-satir small { font-size: 12px; } .aktar-btn { margin: 8px 0 0; width: 100%; } .param-kart { padding: 8px; }
 .kart + .liste { margin-top: 12px; }
 .kat-grup-ust .g-ikon { display: none; } .kat-grup-ust b { font-size: 14px; color: var(--soluk); }
+
+/* v2.27.0: kart türü alttaki şeritten anlaşılır (banka beyaz, ek hesap siyah, kredi kartı şeritsiz) */
+.kart-mini small { white-space: nowrap; }
+.kart-mini:is(.t-banka, .t-kmh):not(.kucuk) { padding-bottom: 23px; }
+.kart-mini:is(.t-banka, .t-kmh):not(.kucuk) small { position: absolute; left: 0; right: 0; bottom: 0; height: 18px; line-height: 18px; padding: 0 9px; opacity: 1; background: #fff; color: #15131f; }
+.kart-mini.t-kmh:not(.kucuk) small { background: #0b0b0f; color: #fff; }
+.kart-mini.buyuk:is(.t-banka, .t-kmh) { padding-bottom: 28px; }
+.kart-mini.buyuk:is(.t-banka, .t-kmh) small { height: 22px; line-height: 22px; padding: 0 12px; }
+.kart-mini.kucuk:is(.t-banka, .t-kmh) { border-bottom: 9px solid #fff; }
+.kart-mini.kucuk.t-kmh { border-bottom-color: #0b0b0f; }
+.kart-mini.kucuk:is(.t-banka, .t-kmh) i { top: 5px; }
+.kart-mini.t-borc i { display: none; }
+@media (max-width: 350px) { .odeme-secim .kart-mini small { font-size: 8.5px; letter-spacing: 0; } }
