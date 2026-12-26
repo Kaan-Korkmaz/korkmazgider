@@ -10,7 +10,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, AKIS, grupBul, kategoriAyarUygula, kategoriAyarKopya, urunAnahtar, urunTekille, adetBul } from './parser.js';
 
-const SURUM = '2.25.0';
+const SURUM = '2.26.0';
 
 // ---------- Tema (gece modu) ----------
 function temaAl() { try { return localStorage.getItem('kg-tema') || 'otomatik'; } catch { return 'otomatik'; } }
@@ -122,6 +122,15 @@ function halka(dilimler, boy = 120, kalin = 16, ortaUst = '', ortaAlt = '') {
   </svg>`;
 }
 const IKON = {
+  sepet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2.2l2.3 11h10.2L20 7.5H6"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="16.5" cy="19.5" r="1.4"/></svg>',
+  transfer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15l-3.5-3.5M20 16H5l3.5 3.5"/></svg>',
+  izgara: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>',
+  kisiler: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3-5.5 6.500-5.500s5.900 1.900 6.500 5.500M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.800c2 .8 3.200 2.600 3.500 5.200"/></svg>',
+  palet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.500 14A8.500 8.500 0 0 1 10 3.500 8.500 8.500 0 1 0 20.500 14z"/></svg>',
+  indir: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.500 11l4.500 4.500L16.500 11M4 20h16"/></svg>',
+  yenile: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.500-3.500L3 10M4 13a8 8 0 0 0 14.500 3.500L21 14M3 4.500V10h5.500M21 19.500V14h-5.500"/></svg>',
+  telefon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6.500" y="2.500" width="11" height="19" rx="3"/><path d="M11 18.500h2"/></svg>',
+  cikis: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9"/></svg>',
   kamera: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>',
   notlar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>',
   ana: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M12 8v8M8 12h8"/></svg>',
@@ -498,7 +507,7 @@ function yaklasanlar(gunSayisi = 10) {
   S.debts.forEach((o) => ekle(o, 'borc'));
   return r.sort((a, b2) => a.fark - b2.fark);
 }
-function gunYazi(fark) { return fark < 0 ? `Ödemeyi ${-fark} Gün Geçti!` : fark === 0 ? 'Ödeme Günü' : fark === 1 ? 'Yarın' : `Ödemeye ${fark} Gün Kaldı`; }
+function gunYazi(fark) { return fark < 0 ? `${-fark} gün gecikti` : fark === 0 ? 'Bugün ödenecek' : fark === 1 ? 'Yarın ödenecek' : `${fark} gün kaldı`; }
 
 // ---------- Çizim ----------
 function ciz(guncelleme = false) {
@@ -1469,7 +1478,7 @@ function notlarSayfa() {
   const al = [...(S.hane.alisveris || [])].sort((a, b) => (a.alindi ? 1 : 0) - (b.alindi ? 1 : 0) || (b.zaman || 0) - (a.zaman || 0));
   const tarihY = (z) => { const d = new Date(z); return `${d.getDate()} ${AYLAR[d.getMonth()].slice(0, 3)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
   return `<div class="ust"><h1 style="flex:1">${liste ? 'Alışveriş Listesi' : 'Notlarım'}</h1>${ayarBtn()}</div>
-  <div class="sekmeler iki-sekme"><button data-nsekme="notlar" class="${liste ? '' : 'aktif'}">📝 Notlarım</button><button data-nsekme="liste" class="${liste ? 'aktif' : ''}">🛒 Alışveriş Listesi${al.filter((x) => !x.alindi).length ? ` <small>${al.filter((x) => !x.alindi).length}</small>` : ''}</button></div>
+  <div class="sekmeler iki-sekme"><button data-nsekme="notlar" class="${liste ? '' : 'aktif'}">${IKON.notlar}Notlarım</button><button data-nsekme="liste" class="${liste ? 'aktif' : ''}">${IKON.sepet}Alışveriş Listesi${al.filter((x) => !x.alindi).length ? ` <small>${al.filter((x) => !x.alindi).length}</small>` : ''}</button></div>
   ${liste ? `
   <div class="liste">${al.length ? al.map((x) => `<div class="al-satir ${x.alindi ? 'alindi' : ''}"><button class="al-tik" data-al="${x.id}"><span>${x.alindi ? '✓' : ''}</span>${esc(x.ad)}</button><button class="al-sil" data-alsil="${x.id}" aria-label="Sil">✕</button></div>`).join('') : '<div class="bos">Liste boş. Eklediğin her şey ikinizde de görünür.</div>'}</div>
   ${al.some((x) => x.alindi) ? '<button class="btn tam" id="al-temizle" style="margin-top:12px">Alınanları Temizle</button>' : ''}
@@ -1578,7 +1587,7 @@ function kapanisSayfa() {
     <div class="kutu"><div class="etiket">Gelir</div><div class="deger gelir-y">${para(T.gelir)}</div><div class="not">Net: ${para(T.gelir - T.gider)}</div></div>
   </div>
   <h2>1 · Ödeme yöntemi seçilmemiş <small>${secilmemis.length} kayıt</small></h2>
-  ${secilmemis.length ? secilmemis.map((t) => `<div class="kart kp-kayit" data-kp="${t.id}"><div class="kp-ust"><span>${kategori(t.kategori).ikon} ${esc(kalemAdi(t) === 'Belirtilmemiş' ? kategori(t.kategori).ad : kalemAdi(t))} <small>${gunAdi(t.tarih)}</small></span><b>${para(t.tutar)}</b></div>${odemeSecim(null)}</div>`).join('')
+  ${secilmemis.length ? `<p class="ipucu" style="margin:-4px 4px 8px">Kayda dokun, hangi kartla ödediğini seç.</p><div class="liste">${secilmemis.map((t) => `<details class="kp-kayit" name="kp" data-kp="${t.id}"><summary class="kp-ust">${katIkon(t.kategori)}<span class="kp-ad">${esc(kalemAdi(t) === 'Belirtilmemiş' ? kategori(t.kategori).ad : kalemAdi(t))} <small>${gunAdi(t.tarih)}</small></span><b>${para(t.tutar)}</b><i class="kp-ok">›</i></summary>${odemeSecim(null)}</details>`).join('')}</div>`
     : '<div class="kart"><div class="bos">Hepsi tamam ✓</div></div>'}
   ${k === 0 ? `<h2>2 · Bu ay ödenmemiş üyelikler <small>${odenmedi.length}</small></h2>
   ${odenmedi.length ? `<div class="liste">${odenmedi.map((x) => `<div class="satir sub-satir"><span class="sub-ac">${subLogo(x)}<span class="orta"><span class="baslik">${esc(x.ad)}</span><span class="detay">${odemeDurum(x)}</span></span><span class="tutar">${para(x.tutar)}</span></span><button class="sub-ode" data-sub-ode="${x.id}">Ödedim ✓</button></div>`).join('')}</div>` : '<div class="kart"><div class="bos">Hepsi ödendi ✓</div></div>'}` : ''}
@@ -1681,7 +1690,7 @@ function oneriCiz(maasModu = false) {
       <span class="on-sag"><em>${para(s.tutar)}</em><i class="on-ok" title="${sv.ad}">${sv.ok}</i></span></button>`;
   };
   kut.innerHTML = `
-    ${r.butce < r.enAzTop - 0.5 ? `<p class="hata" style="margin:8px 0">Kalan ${para(r.butce)} zorunlu ödemelere (${para(r.enAzTop)}) yetmiyor, ${para(r.enAzTop - r.butce)} eksik. Liste önem sırasında: önce üsttekileri öde. Mümkünse "elimde kalsın" tutarını biraz düşür.</p>` : ''}
+    ${r.butce < r.enAzTop - 0.5 ? `<p class="hata" style="margin:8px 0">Kalan ${para(r.butce)} zorunlu ödemelere (${para(r.enAzTop)}) yetmiyor, ${para(r.enAzTop - r.butce)} eksik. Liste önem sırasında: önce üsttekileri öde. Mümkünse yukarıdaki sabit gideri biraz düşür.</p>` : ''}
     <div class="oneri-ozet"><div><span>Kartlara</span><b class="gider-y">${para(r.odenen)}</b></div><div><span>${maasModu ? 'Sabit giderlere + kalan' : 'Elinde kalır'}</span><b class="gelir-y">${para(paraTop - r.odenen)}</b></div></div>
     ${(() => { // En az zarar: sadece asgari ödersen işleyecek faiz ile bu planla işleyecek faiz
       const f = (x, odenen) => Math.max(0, x.kalan - odenen) * x.faiz / 100;
@@ -1911,13 +1920,13 @@ function raporSayfa() {
   }
 
   return `
-  <div class="ust"><h1 style="flex:1">Rapor</h1><button class="btn kucuk" id="rapor-indir">📊 Excel</button>${ayarBtn()}</div>
+  <div class="ust"><h1 style="flex:1">Rapor</h1><button class="btn kucuk" id="rapor-indir">${IKON.indir}Excel</button>${ayarBtn()}</div>
   <div class="sekmeler">${[['gun', 'Gün'], ['hafta', 'Hafta'], ['ay', 'Ay'], ['yil', 'Yıl']].map(([id, ad]) => `<button data-rtur="${id}" class="${tur === id ? 'aktif' : ''}">${ad}</button>`).join('')}</div>
   <div class="donem"><button id="geri">‹</button><div class="ad">${esc(a.ad)}<small>${esc(a.alt)}</small></div><button id="ileri" ${kaydir >= 0 ? 'disabled style="opacity:.35"' : ''}>›</button></div>
 
   <div class="ozet">
     <div class="kutu"><div class="etiket">Gider</div><div class="deger gider-y">${para(T.gider)}</div>
-      ${fark !== null ? `<div class="karsilastir ${fark > 0 ? 'gider-y' : 'gelir-y'}">${fark > 0 ? '▲' : '▼'} %${Math.abs(fark).toFixed(0)} Öncekine Göre</div>` : '<div class="not">&nbsp;</div>'}</div>
+      ${fark !== null ? `<div class="karsilastir ${fark > 0 ? 'gider-y' : 'gelir-y'}">${fark > 0 ? '▲' : '▼'} %${Math.abs(fark).toFixed(0)} ${fark > 0 ? 'arttı' : 'azaldı'}</div>` : '<div class="not">&nbsp;</div>'}</div>
     <div class="kutu"><div class="etiket">Gelir</div><div class="deger gelir-y">${para(T.gelir)}</div><div class="not">Net: ${para(T.gelir - T.gider)}</div></div>
   </div>
 
@@ -2176,7 +2185,7 @@ function uyelikSayfa() {
 function cuzdanSayfa() {
   const u = S.cuzdan === 'uyelik';
   return `<div class="ust"><h1 style="flex:1">${u ? 'Üyeliklerim' : 'Kartlarım'}</h1>${ayarBtn()}</div>
-  <div class="sekmeler iki-sekme"><button data-cuzdan="kartlar" class="${u ? '' : 'aktif'}">💳 Kartlarım</button><button data-cuzdan="uyelik" class="${u ? 'aktif' : ''}">🔁 Üyeliklerim</button></div>
+  <div class="sekmeler iki-sekme"><button data-cuzdan="kartlar" class="${u ? '' : 'aktif'}">${IKON.kartlar}Kartlarım</button><button data-cuzdan="uyelik" class="${u ? 'aktif' : ''}">${IKON.uyelik}Üyeliklerim</button></div>
   ${u ? uyelikSayfa() : kartlarSayfa()}`;
 }
 function baglaCuzdan() {
@@ -2224,7 +2233,7 @@ function kartlarSayfa() {
   return `<div class="kartlar-akis">
   ${borclu.length ? `<div class="ozet ozet-kartlar">
     <div class="kutu"><div class="etiket">Toplam Borç</div><div class="deger gider-y">${para(borcTop)}</div></div>
-    <div class="kutu"><div class="etiket">Bu Ay En Az</div><div class="deger">${para(odemeTop)}</div>${faizTop ? `<div class="not">Aylık faiz yükü <span style="white-space:nowrap">~${para(faizTop)}</span></div>` : ''}</div>
+    <div class="kutu"><div class="etiket">Bu Ay En Az Ödenecek</div><div class="deger">${para(odemeTop)}</div>${faizTop ? `<div class="not">Aylık faiz yükü <span style="white-space:nowrap">~${para(faizTop)}</span></div>` : ''}</div>
   </div>` : ''}
   ${borclu.some((d) => borcluKart(d) && (d.kalan || 0) > 0) ? '<button class="btn ana tam maas-btn" data-sekme="maasplan">💰 Maaş Planı <small>maaş gelince neye ne kadar ödeyeyim?</small></button>' : ''}
   <div class="arac-satir"><button class="btn" data-sekme="kapanis">✅ Ay Sonu Kontrol</button><button class="btn" id="plan-ac">📉 Borç Planı</button></div>
@@ -2236,7 +2245,7 @@ function kartlarSayfa() {
     <button class="btn tam aktar-btn" data-sekme="transfer">⇄ Transfer <small>hesaptan hesaba · kart ödemesi · nakit çekme</small></button>
   </div>
   ${uyari.length ? `<div class="kart uyari-kart"><div class="uyari-baslik">⏰ Hatırlatmalar</div>${uyari.slice(0, 5).map((y) => `<button class="uyari-satir" ${y.tip === 'borc' ? `data-kart="${y.o.id}"` : `data-uyari-sub="${y.o.id}"`}>
-      <span>${y.fark < 0 ? '🔴' : y.fark <= 2 ? '🟠' : '🟡'}</span><span class="uy-orta"><b>${esc(y.tip === 'borc' ? kartKisa(y.o) : y.o.ad)}</b><small class="${y.fark < 0 ? 'gecti' : ''}">${gunYazi(y.fark)}</small></span><em>${para(y.tip === 'borc' ? aylikOdeme(y.o) : y.o.tutar)}</em></button>`).join('')}${uyari.length > 5 ? `<div class="ipucu" style="text-align:center;margin:6px 0">+${uyari.length - 5} ödeme daha</div>` : ''}</div>` : ''}
+      <i class="uy-nokta ${y.fark < 0 ? 'gec' : y.fark <= 2 ? 'yakin' : ''}"></i><span class="uy-orta"><b>${esc(y.tip === 'borc' ? kartKisa(y.o) : y.o.ad)}</b><small class="${y.fark < 0 ? 'gecti' : ''}">${gunYazi(y.fark)}</small></span><em>${para(y.tip === 'borc' ? aylikOdeme(y.o) : y.o.tutar)}</em></button>`).join('')}${uyari.length > 5 ? `<div class="ipucu" style="text-align:center;margin:6px 0">+${uyari.length - 5} ödeme daha</div>` : ''}</div>` : ''}
   ${gruplar.map(([ad, l]) => `<section class="kart-grup"><h2>${esc(ad)} <small>${para(l.filter((d) => d.tur !== 'banka').reduce((a, d) => a + Math.max(0, d.kalan || 0), 0))} borç</small></h2>
     <div class="kart-izgara">${l.sort((a, b) => (a.tur === 'kart' ? 0 : 1) - (b.tur === 'kart' ? 0 : 1)).map(onizleme).join('')}</div></section>`).join('') || '<div class="liste"><div class="bos">Kredi kartı, ek hesap ya da banka kartı ekle.</div></div>'}
   ${yemekler.length ? `<section class="kart-grup"><h2>🍽️ Yemek Kartları <small>${para(yemekler.reduce((a, d) => a + (d.bakiye || 0), 0))} bakiye</small></h2>
@@ -2606,7 +2615,7 @@ function trRotalar() {
   }
   return r;
 }
-const hesapCip = (o) => { const k = o?.tip === 'kart' && S.debts.find((d) => d.id === o.kartId); return k ? kartMini(k, 'kucuk') : '<span class="kart-mini kucuk nakit-mini"><b>💵 Nakit</b></span>'; };
+const hesapCip = (o) => { const k = o?.tip === 'kart' && S.debts.find((d) => d.id === o.kartId); return k ? kartMini(k, 'kucuk') : '<span class="kart-mini kucuk nakit-mini"><b>₺</b></span>'; };
 
 // ----- Transfer sayfası: 1 Nereden → 2 Tutar → 3 Nereye (sırayla, tek tek sorar) -----
 function transferSayfa() {
@@ -2789,11 +2798,10 @@ function subSheet(s) {
 // ----- Kategoriler (düzenleme ekranı) -----
 const KORUNAN = ['diger', 'diger_g']; // silinemez
 function kategorilerSayfa() {
-  return `<div class="ust"><button class="geri-btn" data-sekme="ayar" aria-label="Geri">${IKON.geri}</button><div style="flex:1"><h1>Kategoriler</h1><div class="alt">Dokun ve düzenle · ikiniz için ortak</div></div></div>
+  return `<div class="ust"><button class="geri-btn" data-sekme="ayar" aria-label="Geri">${IKON.geri}</button><div style="flex:1"><h1>Kategoriler</h1><div class="alt">Satıra dokun: düzenle · Artı: gruba yeni kategori</div></div></div>
   ${GRUPLAR.map((g) => `<div class="kart kat-grup">
-    <div class="kat-grup-ust"><span class="g-ikon">${g.ikon}</span><b>${esc(g.ad)}</b>${g.gelir ? '<span class="rozet tamam">Gelir</span>' : ''}<button class="btn kucuk" data-gduz="${g.id}">Düzenle</button></div>
-    ${g.alt.map((id) => `<button class="kat-satir" data-kduz="${id}" data-grup="${g.id}">${katIkon(id)}<span class="ad">${esc(kategori(id).ad)}</span><small>${(URUNLER[id] || []).length} ürün</small><i>›</i></button>`).join('')}
-    <button class="kat-ekle" data-kekle="${g.id}">+ Bu gruba kategori ekle</button>
+    <div class="kat-grup-ust"><span class="g-ikon">${g.ikon}</span><b>${esc(g.ad)}</b>${g.gelir ? '<span class="rozet tamam">Gelir</span>' : ''}<button class="kat-dgm" data-gduz="${g.id}">Düzenle</button><button class="kat-dgm arti" data-kekle="${g.id}" aria-label="${esc(g.ad)} grubuna kategori ekle">${IKON.arti}</button></div>
+    ${g.alt.map((id) => `<button class="kat-satir" data-kduz="${id}" data-grup="${g.id}">${katIkon(id)}<span class="ad">${esc(kategori(id).ad)}</span><small>${(URUNLER[id] || []).length ? (URUNLER[id] || []).length + ' ürün' : ''}</small><i>›</i></button>`).join('')}
   </div>`).join('')}
   <button class="btn tam" id="grup-ekle" style="margin-top:12px">+ Yeni Ana Kategori</button>
   ${S.hane.kategoriAyar ? '<button class="btn tam tehlike" id="kat-sifirla" style="margin-top:8px">Varsayılan Kategorilere Dön</button>' : ''}`;
@@ -2916,14 +2924,14 @@ function claudeSayfa() {
   if (duz) return `<div class="ust"><button class="geri-btn" id="cn-geri" aria-label="Geri">${IKON.geri}</button><h1>Maddeyi Düzenle</h1></div>
   <div class="kart"><textarea id="cn-duz" rows="8" class="not-alan">${esc(duz.metin)}</textarea>
   <button class="btn ana tam" id="cn-kaydet" style="margin-top:12px">Kaydet</button><button class="btn tam" id="cn-vazgec" style="margin-top:8px">Vazgeç</button></div>`;
-  return `<div class="ust"><button class="geri-btn" data-sekme="ayar" aria-label="Geri">${IKON.geri}</button><div style="flex:1"><h1>🤖 Claude Notları</h1><div class="alt">${bek ? `${bek} madde bekliyor` : 'Uygulamaya eklenecek geliştirmeler'}</div></div></div>
+  return `<div class="ust"><button class="geri-btn" data-sekme="ayar" aria-label="Geri">${IKON.geri}</button><div style="flex:1"><h1>Claude Notları</h1><div class="alt">${bek ? `${bek} madde bekliyor` : 'Uygulamaya eklenecek geliştirmeler'}</div></div></div>
   <div class="kart">
     <p style="font-size:14px;color:var(--soluk);margin:0 0 10px">Uygulamaya eklenmesini istediğin her şeyi madde madde yaz. Claude'a "Claude notlarına bak, yap" demen yeter.</p>
     <textarea id="cn-yeni" rows="4" class="not-alan" placeholder="Örn: Rapor sayfasına geçen ayla karşılaştırma ekle"></textarea>
     <button class="btn ana tam" id="cn-ekle" style="margin-top:10px">+ Madde Ekle</button>
   </div>
   <div class="liste">${l.length ? l.map((x) => `<div class="al-satir"><button class="al-tik" data-cntik="${x.id}" aria-label="Tamamlandı"><span></span></button><button class="cn-metin" data-cn="${x.id}"><b>${++no}.</b> ${esc(x.metin)}</button><button class="al-sil" data-cnsil="${x.id}" aria-label="Sil">✕</button></div>`).join('') : '<div class="bos">Bekleyen madde yok.</div>'}</div>
-  <p style="font-size:12.5px;color:var(--soluk);margin:10px 4px 0">Yuvarlağa dokun: tamamlandı, listeden kalkar. Yazıya dokun: düzenle. ✕ iki kez: sil.</p>`;
+  <p style="font-size:12.5px;color:var(--soluk);margin:10px 4px 0">Yuvarlak: tamamlandı · Yazı: düzenle · ✕ iki kez: sil</p>`;
 }
 function baglaClaude() {
   const kaydetC = (dizi) => { S.hane.claudeNotlar = dizi; yaz(updateDoc(hRef(), { claudeNotlar: dizi })); ciz(true); };
@@ -2954,42 +2962,47 @@ function baglaClaude() {
 }
 
 function ayarSayfa() {
-  const link = `${location.origin}${location.pathname}?katil=${S.hid}`;
   const dolu = (S.hane.members || []).length >= 2;
+  const bek = (S.hane.claudeNotlar || []).filter((x) => !x.yapildi).length;
+  const anahtar = !!S.hane.geminiAnahtar;
+  const kurulu = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const ic = (ikon, renk, ad, alt, sag = '') => `<span class="ay-ikon" style="--ar:${renk}">${IKON[ikon]}</span><span class="ay-ad"><b>${ad}</b>${alt ? `<small>${alt}</small>` : ''}</span>${sag}`;
+  const ok = '<i class="ay-ok">›</i>';
   return `
   <div class="ust"><button class="geri-btn" data-sekme="${S.ayarDonus || 'ana'}" aria-label="Geri">${IKON.geri}</button><h1>Ayarlar</h1></div>
-  <button class="btn ana tam" id="guncelle" style="margin-bottom:12px">🔄 Uygulamayı Güncelle <small style="opacity:.75;font-weight:600">(şu an v${SURUM})</small></button>
-  <button class="kart satir-kart" id="claude-ac" data-sekme="claude"><span style="font-size:22px">🤖</span><span style="flex:1;text-align:left"><b>Claude Notları</b>${(S.hane.claudeNotlar || []).filter((x) => !x.yapildi).length ? ` <span class="rozet uyari">${(S.hane.claudeNotlar || []).filter((x) => !x.yapildi).length} bekliyor</span>` : ''}<br><small style="color:var(--soluk)">Uygulamaya eklenmesini istediğin özellikler, Claude buradan okuyup yapar</small></span><i style="font-style:normal;color:var(--soluk);font-size:22px">›</i></button>
-  <div class="kart">
-    <b>Hane Üyeleri</b>
-    <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">${(S.hane.members || []).map((u) => kisiRozet(u)).join('')}</div>
-    ${dolu ? '' : `<p style="font-size:14px;color:var(--soluk);margin:12px 0 8px">Eşini davet et: bu linki gönder ya da kodu kendisi girsin.</p>
+  <h2 class="ay-baslik">Para</h2>
+  <div class="liste">
+    <button class="ay-satir" data-sekme="transfer">${ic('transfer', '#2f8cff', 'Transfer', 'Hesaplar arası aktar, kart öde, nakit çek', ok)}</button>
+    <button class="ay-satir" data-sekme="kategoriler">${ic('izgara', '#e08a1e', 'Kategoriler', 'Kategori ve ürünleri ekle, değiştir, sil', ok)}</button>
+  </div>
+  <h2 class="ay-baslik">Görünüm</h2>
+  <div class="sekmeler">${[['otomatik', 'Otomatik'], ['acik', 'Açık'], ['koyu', 'Koyu']].map(([id, ad]) => `<button data-tema="${id}" class="${temaAl() === id ? 'aktif' : ''}">${ad}</button>`).join('')}</div>
+  <p class="ay-not">Otomatik, telefonunun ayarına uyar. Yalnız bu telefonda geçerli.</p>
+  <h2 class="ay-baslik">Hane</h2>
+  <div class="liste">
+    <div class="ay-satir">${ic('kisiler', '#14a564', 'Üyeler', '', `<span class="ay-sag">${(S.hane.members || []).map((u) => kisiRozet(u)).join('')}</span>`)}</div>
+    ${dolu ? '' : `<div class="ay-ic"><p>Eşini davet et: linki gönder ya da kodu kendisi girsin.</p>
       <div class="kod">${esc(S.hid)}</div>
-      <div style="display:flex;gap:8px;margin-top:10px"><button class="btn kucuk ana" id="paylas">Davet Linkini Gönder</button><button class="btn kucuk" id="kopyala">Kodu Kopyala</button></div>`}
+      <div class="ay-dgm"><button class="btn kucuk ana" id="paylas">Davet Linkini Gönder</button><button class="btn kucuk" id="kopyala">Kodu Kopyala</button></div></div>`}
   </div>
-  <div class="kart">
-    <b>🌙 Görünüm</b>
-    <div class="sekmeler" style="margin:10px 0 0">${[['otomatik', 'Otomatik'], ['acik', '☀️ Açık'], ['koyu', '🌙 Gece']].map(([id, ad]) => `<button data-tema="${id}" class="${temaAl() === id ? 'aktif' : ''}">${ad}</button>`).join('')}</div>
-    <p style="font-size:13px;color:var(--soluk);margin:8px 0 0">Otomatik: telefonun ayarına göre. Bu telefonda geçerli.</p>
+  <h2 class="ay-baslik">Sesli Giriş</h2>
+  <details class="liste ay-ac" ${anahtar ? '' : 'open'}><summary class="ay-satir">${ic('mik', '#e5484d', 'Konuşarak kayıt ekle', '', `<span class="rozet ${anahtar ? 'tamam' : 'uyari'}">${anahtar ? 'Açık' : 'Kurulmadı'}</span>${ok}`)}</summary>
+    <div class="ay-ic"><p>Google AI Studio'dan ücretsiz bir Gemini anahtarı al, buraya yapıştır. Bir kez yeter, eşinin telefonunda da çalışır.</p>
+    <div class="sifre-kutu"><input id="gemini" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${anahtar ? '•••••••• (kayıtlı)' : 'Anahtarı buraya yapıştır'}" style="width:100%;height:46px;padding:0 50px 0 12px;border-radius:14px;border:1px solid var(--cizgi);background:var(--kart2);font-size:16px"><button type="button" class="goz" id="gemini-goz" aria-label="Göster">${IKON.goz}</button></div>
+    <div class="ay-dgm"><button class="btn kucuk ana" id="gemini-kaydet">Kaydet</button>${anahtar ? '<button class="btn kucuk tehlike" id="gemini-sil">Kaldır</button>' : ''}</div></div>
+  </details>
+  <h2 class="ay-baslik">Verilerim</h2>
+  <div class="liste">
+    <button class="ay-satir" id="csv">${ic('indir', '#0f9d8a', 'Harcamaları indir', "Excel'de açılır (CSV)", ok)}</button>
+    <button class="ay-satir" id="json">${ic('indir', '#5b6b8c', 'Tam yedek indir', 'Bütün kayıtlar tek dosyada (JSON)', ok)}</button>
   </div>
-  <button class="kart satir-kart" data-sekme="transfer"><span style="font-size:22px">⇄</span><span style="flex:1;text-align:left"><b>Transfer</b><br><small style="color:var(--soluk)">Hesaptan hesaba para aktar, kart öde, nakit çek</small></span><i style="font-style:normal;color:var(--soluk);font-size:22px">›</i></button>
-  <button class="kart satir-kart" data-sekme="kategoriler"><span style="font-size:22px">🗂️</span><span style="flex:1;text-align:left"><b>Kategorileri Düzenle</b><br><small style="color:var(--soluk)">Ana kategori, kategori ve ürünleri ekle, sil, değiştir</small></span><i style="font-style:normal;color:var(--soluk);font-size:22px">›</i></button>
-  <div class="kart">
-    <b>🎤 Sesli Giriş</b> ${S.hane.geminiAnahtar ? '<span class="rozet tamam">Açık ✓</span>' : '<span class="rozet uyari">Kurulmadı</span>'}
-    <p style="font-size:14px;color:var(--soluk);margin:6px 0 10px">Google AI Studio'dan alınan ücretsiz Gemini anahtarı. Bir kez eklemen yeter, eşinin telefonunda da çalışır.</p>
-    <div class="sifre-kutu"><input id="gemini" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${S.hane.geminiAnahtar ? '•••••••• (kayıtlı)' : 'Anahtarı buraya yapıştır'}" style="width:100%;height:46px;padding:0 50px 0 12px;border-radius:14px;border:1px solid var(--cizgi);background:var(--kart2);font-size:16px"><button type="button" class="goz" id="gemini-goz" aria-label="Göster">${IKON.goz}</button></div>
-    <div style="display:flex;gap:8px;margin-top:8px"><button class="btn kucuk ana" id="gemini-kaydet">Kaydet</button>${S.hane.geminiAnahtar ? '<button class="btn kucuk tehlike" id="gemini-sil">Kaldır</button>' : ''}</div>
+  <h2 class="ay-baslik">Uygulama</h2>
+  <div class="liste">
+    <button class="ay-satir" id="guncelle">${ic('yenile', '#7a45e6', 'Güncellemeyi denetle', `Kurulu sürüm v${SURUM}`, ok)}</button>
+    <button class="ay-satir" id="claude-ac" data-sekme="claude">${ic('notlar', '#c2643a', 'Claude Notları', 'Uygulamada olmasını istediklerini yaz', `${bek ? `<span class="rozet uyari">${bek} bekliyor</span>` : ''}${ok}`)}</button>
+    ${kurulu ? '' : `<div class="ay-satir">${ic('telefon', '#3a7bd5', 'Ana ekrana ekle', "Safari'de Paylaş, sonra Ana Ekrana Ekle")}</div>`}
   </div>
-  <div class="kart">
-    <b>Yedek & Dışa Aktarma</b>
-    <p style="font-size:14px;color:var(--soluk);margin:6px 0 10px">Veriler internette güvenle saklanıyor. İstersen Excel'de açmak için indir.</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn kucuk" id="csv">Harcamaları İndir (CSV)</button><button class="btn kucuk" id="json">Tam Yedek (JSON)</button></div>
-  </div>
-  <div class="kart">
-    <b>Telefona Uygulama Olarak Ekle</b>
-    <p style="font-size:14px;color:var(--soluk);margin:6px 0 0">Safari'de alttaki <b>Paylaş</b> (□↑) → <b>Ana Ekrana Ekle</b>.</p>
-  </div>
-  <div class="kart"><p style="margin:0 0 10px;font-size:14px">${esc(S.user.email)}</p><button class="btn tehlike tam" id="cikis">Çıkış Yap</button></div>
+  <div class="liste ay-son"><button class="ay-satir" id="cikis">${ic('cikis', '#e5484d', 'Çıkış yap', esc(S.user.email))}</button></div>
   <p class="surum">KorkmazGider v${SURUM}</p>`;
 }
 function indir(ad, icerik, tip) {
