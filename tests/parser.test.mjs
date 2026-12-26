@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cumleCoz, urunTekille } from '../js/parser.js';
+import { cumleCoz, urunTekille, adetBul } from '../js/parser.js';
 
 const B = new Date(2026, 10, 29);
 const c = (s) => cumleCoz(s, B);
@@ -62,4 +62,17 @@ test('alışveriş listesi tekrarları', () => {
   assert.deepEqual(urunTekille(['Süt', 'Ekmek', 'süt', 'Süt 1 L', "Yumurta (30'lu)", 'Yumurta']), ['Süt 1 L', 'Ekmek', "Yumurta (30'lu)"]);
   assert.deepEqual(urunTekille(['Süt', 'Peynir', 'Domates 1 kg'], ['süt', 'Domates']), ['Peynir']);
   assert.deepEqual(urunTekille(['Süt.', 'SÜT', 'Ayran']), ['Süt.', 'Ayran']);
+});
+
+test('bira/sigara adedi', () => {
+  const n = (t, b) => adetBul(t, b);
+  assert.deepEqual(n({ tutar: 540, adet: 6, birim: 90, not: 'Bira · 6 adet' }, 90), { n: 6, tahmin: false });
+  assert.deepEqual(n({ tutar: 125, adet: 1, birim: 125, not: 'Sigara' }, 125), { n: 1, tahmin: false });
+  assert.deepEqual(n({ tutar: 240, not: 'Tekel · 2 pkt' }, 125), { n: 2, tahmin: false });
+  assert.deepEqual(n({ tutar: 580, not: 'Bira · 6' }, 90), { n: 6, tahmin: false });
+  assert.deepEqual(n({ tutar: 630, not: 'Bira' }, 90), { n: 7, tahmin: true }); // adet yok: 630 / 90
+  assert.deepEqual(n({ tutar: 540, adet: 5, birim: 90, not: 'Bira' }, 90), { n: 6, tahmin: true }); // tutar sonradan düzeltilmiş
+  assert.deepEqual(n({ tutar: 450, adet: 5, birim: 90, not: 'Bira · 7 adet' }, 90), { n: 7, tahmin: false }); // not düzeltilmiş
+  assert.equal(n({ tutar: 435, not: 'Bira' }, 90), null);
+  assert.equal(n({ tutar: 435, not: 'Bira · 50 cl' }, 90), null);
 });

@@ -291,3 +291,17 @@ export function kategoriAyarKopya() {
   for (const c of GELIR_KATEGORI) kat[c.id] = { ad: c.ad, ikon: c.ikon, renk: katRenk(c.id), gelir: true };
   return { gruplar: kopya(GRUPLAR), urunler: kopya(URUNLER), kat };
 }
+
+// Bira/sigara kaydındaki adet: { n, tahmin } ya da null (bilinmiyor).
+// Önce nottaki sayı ("Bira · 6 adet", "Tekel · 2 pkt"), sonra kayıttaki adet; yoksa tutar birim fiyata tam bölünüyorsa tahmin.
+export function adetBul(t, birimVars) {
+  const parca = String(t.not || '').split(' · ').slice(1).join(' ');
+  const m = parca.match(/(?:^|\s)(\d{1,3})(?:\s*(?:adet|tane|pkt|pk|paket|kutu|şişe|bira|sigara)(?!\p{L})|\s*$)/iu);
+  const notta = m ? parseInt(m[1], 10) : 0;
+  if (notta && notta !== t.adet) return { n: notta, tahmin: false };
+  const birim = t.birim || birimVars, tutar = t.fisToplam && t.odemeBol ? t.fisToplam : t.tutar;
+  if (t.adet && (!t.birim || Math.abs(t.adet * t.birim - tutar) < 1)) return { n: t.adet, tahmin: false };
+  const b = birim ? tutar / birim : 0, y = Math.round(b);
+  if (y > 0 && Math.abs(b - y) < 0.01) return { n: y, tahmin: true };
+  return t.adet ? { n: t.adet, tahmin: true } : null;
+}

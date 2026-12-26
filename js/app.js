@@ -8,9 +8,9 @@ import {
   deleteDoc, addDoc, collection, onSnapshot, serverTimestamp, arrayUnion, arrayRemove, increment, deleteField, runTransaction,
 } from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js';
-import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, AKIS, grupBul, kategoriAyarUygula, kategoriAyarKopya, urunAnahtar, urunTekille } from './parser.js';
+import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, AKIS, grupBul, kategoriAyarUygula, kategoriAyarKopya, urunAnahtar, urunTekille, adetBul } from './parser.js';
 
-const SURUM = '2.23.0';
+const SURUM = '2.24.0';
 
 // ---------- Tema (gece modu) ----------
 function temaAl() { try { return localStorage.getItem('kg-tema') || 'otomatik'; } catch { return 'otomatik'; } }
@@ -1929,15 +1929,67 @@ function raporSayfa() {
   <div class="kart kat-detay">${katlar.map(([id, v]) => `<details data-ac="kat-${id}"><summary class="cubuk-satir">${katIkon(id, 'ik')}
     <div><div class="ad"><span>${esc(kategori(id).ad)}</span><span>%${((v / T.gider) * 100).toFixed(0)}</span></div><div class="cubuk"><i style="width:${(v / maks) * 100}%;background:${katRenk(id)}"></i></div></div>
     <span class="t">${para(v)}</span></summary>
-    <div class="kalemler">${kalemler(liste, id).map((k) => `<div><span>${esc(k.ad)} <small>${k.adet} kez</small></span><b>${para(k.top)}</b></div>`).join('')}</div></details>`).join('')}</div>
+    <div class="kalemler">${kalemler(liste, id).map((k) => `<div><span>${esc(k.ad)} <small>${k.adet} kez${adetYazi(liste, id, k.ad)}</small></span><b>${para(k.top)}</b></div>`).join('')}</div></details>`).join('')}</div>
   <p class="ipucu" style="text-align:center;margin-top:6px">Kategoriye dokun: içinde neye ne kadar gitti</p>` : '<div class="kart"><div class="bos">Bu dönemde harcama yok.</div></div>'}
 
+  ${biraSigaraOzet(liste, tur, a)}
   ${gezmeOzet(liste)}
   ${odemeOzet(liste)}
   ${borcOdemeOzet(liste)}
   <h2>Kayıtlar <small>${liste.length} adet</small></h2>
   ${gunGrupla(liste)}
   <p class="ipucu" style="text-align:center;margin-top:14px">Kayıt girenler: ${(S.hane.members || []).map((u) => `${esc(kisiAdi(u))} ${liste.filter((t) => (t.ekleyen || t.kim) === u).length}`).join(' · ')}</p>`;
+}
+// Bira ve sigara: kaç adet, ne kadar; tütün ve diğer alkol adede girmez, ayrı yazılır
+const ADETLI = [{ id: 'bira', kat: 'alkol', ad: 'Bira', birim: 'adet' }, { id: 'sigara', kat: 'sigara', ad: 'Sigara', birim: 'paket' }];
+function adetliMi(t, u) {
+  if (t.tur !== 'gider' || t.kategori !== u.kat) return false;
+  const k = kalemAdi(t).toLocaleLowerCase('tr-TR');
+  return u.id === 'bira' ? /bira|efes|tuborg/.test(k) : !/tütün|puro|çakmak/.test(k);
+}
+function adetTopla(liste, u) {
+  const r = { n: 0, top: 0, tahmin: false, eksik: 0 }, gorulen = new Set();
+  for (const t of liste) {
+    if (!adetliMi(t, u)) continue;
+    r.top += t.tutar;
+    if (t.odemeBol) { if (gorulen.has(t.fisId)) continue; gorulen.add(t.fisId); } // bölünmüş ödemede adet bir kez sayılır
+    const a = adetBul(t, birimFiyat(u.kat));
+    if (!a) { r.eksik++; continue; }
+    r.n += a.n; if (a.tahmin) r.tahmin = true;
+  }
+  return r;
+}
+function adetYazi(liste, katId, ad) {
+  const u = ADETLI.find((x) => x.kat === katId); if (!u) return '';
+  const r = adetTopla(liste.filter((t) => kalemAdi(t) === ad), u);
+  return r.n ? ` · ${r.tahmin ? '≈' : ''}${r.n} ${u.birim}` : '';
+}
+// Yıl raporunda o yılın ayları, diğerlerinde dönemin ayına kadar son 6 ay (kaydı olmayan ay yazılmaz)
+function biraSigaraAylar(tur, a) {
+  const son = tur === 'yil' ? new Date(a.basD.getFullYear(), 11, 1) : new Date(a.sonD.getFullYear(), a.sonD.getMonth(), 1);
+  const aylar = [];
+  for (let i = 0; i < (tur === 'yil' ? 12 : 6); i++) {
+    const d = new Date(son.getFullYear(), son.getMonth() - i, 1), ak = ayAnahtar(d);
+    const l = S.tx.filter((t) => (t.tarih || '').startsWith(ak));
+    const [bira, sigara] = ADETLI.map((u) => adetTopla(l, u));
+    if (bira.top || sigara.top) aylar.push({ ad: AYLAR[d.getMonth()], bira, sigara });
+  }
+  return aylar;
+}
+function biraSigaraOzet(liste, tur, a) {
+  const ozet = ADETLI.map((u) => ({ ...u, ...adetTopla(liste, u) })), aylar = biraSigaraAylar(tur, a);
+  if (!aylar.length && !ozet.some((o) => o.top)) return '';
+  const tl = (n) => `${paraF.format(Math.round(n))} ₺`;
+  const sayi_ = (o) => (o.n ? `${o.tahmin ? '≈' : ''}${o.n}` : '—');
+  const disi = new Map();
+  for (const t of liste) if (t.tur === 'gider' && ADETLI.some((u) => u.kat === t.kategori) && !ADETLI.some((u) => adetliMi(t, u))) { const k = kalemAdi(t) === 'Belirtilmemiş' ? `Diğer ${kategori(t.kategori).ad.toLocaleLowerCase('tr-TR')}` : kalemAdi(t); disi.set(k, (disi.get(k) || 0) + t.tutar); }
+  const eksik = ozet.reduce((s, o) => s + o.eksik, 0), tahmin = [...ozet, ...aylar.flatMap((x) => [x.bira, x.sigara])].some((o) => o.tahmin);
+  const ipucu = [disi.size ? `Bunlara dahil değil: ${[...disi].map(([k, v]) => `${esc(k)} ${tl(v)}`).join(' · ')}.` : '',
+    tahmin ? '≈ adet yazılmamış kayıtta tutar ÷ birim fiyatla bulundu.' : '', eksik ? `${eksik} kayıtta adet yok, yalnız tutarı sayıldı.` : ''].filter(Boolean).join(' ');
+  return `<h2>Bira & Sigara <small>${tl(ozet[0].top + ozet[1].top)}</small></h2>
+  <div class="ozet">${ozet.map((o) => `<div class="kutu"><div class="etiket">${kategori(o.kat).ikon} ${o.ad}</div><div class="deger">${sayi_(o)} <small class="bs-birim">${o.birim}</small></div><div class="not">${tl(o.top)}</div></div>`).join('')}</div>
+  ${aylar.length ? `<div class="kart bs-tablo"><table><thead><tr><th>Ay</th><th>Bira</th><th>Sigara</th><th>Toplam</th></tr></thead><tbody>${aylar.map((x) => `<tr><td>${x.ad}</td>${[x.bira, x.sigara].map((o) => `<td>${sayi_(o)}<small>${tl(o.top)}</small></td>`).join('')}<td><b>${tl(x.bira.top + x.sigara.top)}</b></td></tr>`).join('')}</tbody></table></div>` : ''}
+  ${ipucu ? `<p class="ipucu" style="margin-top:6px">${ipucu}</p>` : ''}`;
 }
 // Gezme & Sosyal: kimle ne kadar harcandı
 function gezmeOzet(liste) {
@@ -2007,6 +2059,11 @@ async function raporIndir() {
   for (const [id, v] of Object.entries(T.kat).sort((x, y) => y[1] - x[1])) {
     satir.push([kategori(id).ad, 'TOPLAM', '', sayiY(v), sayiY((v / T.gider) * 100)]);
     for (const k of kalemler(liste, id)) satir.push(['', k.ad, k.adet, sayiY(k.top), '']);
+  }
+  const bsAy = biraSigaraAylar(S.rapor.tur, a);
+  if (bsAy.length) {
+    satir.push([], ['Ay', 'Bira Adet', 'Bira Tutar', 'Sigara Paket', 'Sigara Tutar', 'Toplam']);
+    for (const x of bsAy) satir.push([x.ad, x.bira.n || '', sayiY(x.bira.top), x.sigara.n || '', sayiY(x.sigara.top), sayiY(x.bira.top + x.sigara.top)]);
   }
   const odemeAd = (t) => t.tur === 'transfer' ? `${hesapAd(t.odeme)} → ${hesapAd(t.hedef)}` : t.odeme?.tip === 'nakit' ? 'Nakit' : t.odeme?.tip === 'kart' ? (S.debts.find((d) => d.id === t.odeme.kartId) ? kartKisa(S.debts.find((d) => d.id === t.odeme.kartId)) : 'Silinmiş kart') : t.kategori === 'borc' ? '(kart ödemesi)' : 'Seçilmemiş';
   const om = new Map();
