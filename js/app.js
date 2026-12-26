@@ -10,7 +10,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, AKIS, grupBul, kategoriAyarUygula, kategoriAyarKopya, urunAnahtar, urunTekille, adetBul } from './parser.js';
 
-const SURUM = '2.27.0';
+const SURUM = '2.28.0';
 
 // ---------- Tema (gece modu) ----------
 function temaAl() { try { return localStorage.getItem('kg-tema') || 'otomatik'; } catch { return 'otomatik'; } }
@@ -779,12 +779,12 @@ function anaSayfa() {
   const ayT = topla(S.tx.filter((t) => aralikta(t, aralik('ay', 0))));
   const bugun = topla(S.tx.filter((t) => t.tarih === bugunS()));
   return `
-  <div class="ust"><img class="logo" src="icons/icon-192.png" alt="GK"><div style="flex:1"><h1>Merhaba ${esc(kisiAdi(S.user.uid))} 👋</h1><div class="alt">${b.getDate()} ${AYLAR[b.getMonth()]} ${GUNLER[b.getDay()]}</div></div>${ayarBtn()}</div>
+  ${anaTur() === 'yeni' ? ayUst() : `<div class="ust"><img class="logo" src="icons/icon-192.png" alt="GK"><div style="flex:1"><h1>Merhaba ${esc(kisiAdi(S.user.uid))} 👋</h1><div class="alt">${b.getDate()} ${AYLAR[b.getMonth()]} ${GUNLER[b.getDay()]}</div></div>${ayarBtn()}</div>
 
   <button class="ozet-serit" data-sekme="rapor">
     <div><span>${AYLAR[b.getMonth()]}</span><b>${para(ayT.gider)}</b></div>
     <div><span>Bugün</span><b>${para(bugun.gider)}</b></div>
-  </button>
+  </button>`}
 
 
   ${ekleSayfa()}
@@ -1103,6 +1103,46 @@ function uyariHTML() {
   if (!yak.length) return '';
   return `<button class="uyari-serit" data-sekme="${yak[0].tip === 'borc' ? 'kartlar' : 'uyelik'}">⏰ ${yak.slice(0, 3).map((y) => `${esc(y.tip === 'borc' ? y.o.banka : y.o.ad)} ${gunYazi(y.fark).toLocaleLowerCase('tr-TR')}`).join(' · ')}${yak.length > 3 ? ` · +${yak.length - 3} daha` : ''}</button>`;
 }
+// ----- Yeni ana sayfa (Ayarlar → Görünüm → Ana sayfa: Yeni) -----
+// Süs yok: ayın günleri çubuk, renk = kim harcadı; kategori düğmeleri o ay harcandıkça alttan dolar.
+const anaTur = () => { try { return localStorage.getItem('kg-ana') === 'yeni' ? 'yeni' : 'klasik'; } catch { return 'klasik'; } };
+const tamPara = (n) => Math.round(n || 0).toLocaleString('tr-TR');
+function ayUst() {
+  const b = new Date(), bg = b.getDate(), ay = aralik('ay', 0), once = aralik('ay', -1);
+  const gunSay = ay.sonD.getDate();
+  const T = topla(S.tx.filter((t) => aralikta(t, ay)));
+  const onceSon = once.bas.slice(0, 8) + String(Math.min(bg, once.sonD.getDate())).padStart(2, '0');
+  const onceT = topla(S.tx.filter((t) => t.tarih >= once.bas && t.tarih <= onceSon)).gider;
+  const kisiler = Object.keys(T.kisi).sort((x, y) => (S.hane.members || []).indexOf(x) - (S.hane.members || []).indexOf(y));
+  const gunler = Array.from({ length: gunSay }, () => ({ top: 0, k: {} }));
+  S.tx.forEach((t) => { if (!giderMi(t) || !aralikta(t, ay)) return; const g = gunler[+t.tarih.slice(8) - 1]; g.top += t.tutar; g.k[t.kim] = (g.k[t.kim] || 0) + t.tutar; });
+  // Kira gibi tek büyük gün öbür günleri görünmez yapmasın: ölçek ortanca günün 5 katında kesilir, kesilen çubuk çentikli çizilir
+  const dolu = gunler.map((g) => g.top).filter(Boolean).sort((x, y) => x - y);
+  const olcek = dolu.length ? Math.min(dolu.at(-1), dolu[dolu.length >> 1] * 5) : 1;
+  const cubuk = gunler.map((g, i) => {
+    const gun = i + 1, h = Math.min(100, (g.top / olcek) * 100);
+    return `<i class="${gun === bg ? 'bugun' : gun > bg ? 'gelecek' : ''}${g.top > olcek * 1.01 ? ' tasti' : ''}">${g.top ? `<u style="height:${h.toFixed(1)}%">${kisiler.filter((u) => g.k[u]).map((u) => `<s style="flex:${g.k[u]};background:${kisiRenk(u)}"></s>`).join('')}</u>` : ''}</i>`;
+  }).join('');
+  const fark = T.gider - onceT;
+  return `<div class="ay-ust"><button class="ay-ozet" data-sekme="rapor" aria-label="${AYLAR[b.getMonth()]} raporunu aç">
+    <span class="ay-et">${AYLAR[b.getMonth()]} harcaması · bugün ${tamPara(gunler[bg - 1].top)} ₺</span>
+    <b class="ay-top">${tamPara(T.gider)}<small>₺</small></b>
+    ${onceT ? `<span class="ay-fark">Geçen ay bugüne kadar ${tamPara(onceT)} ₺ · <em class="${fark > 0 ? 'cok' : 'az'}">${tamPara(Math.abs(fark))} ₺ ${fark > 0 ? 'fazla' : 'az'}</em></span>` : ''}
+    <span class="ay-gunler" style="--n:${gunSay};--b:${bg}">${cubuk}</span>
+    <span class="ay-alt">${kisiler.map((u) => `<span><i style="background:${kisiRenk(u)}"></i>${esc(u === 'ortak' ? 'Ortak' : kisiAdi(u))} ${tamPara(T.kisi[u])} ₺</span>`).join('')}</span>
+  </button>${ayarBtn()}</div>`;
+}
+function grupDolu() {
+  const T = topla(S.tx.filter((t) => aralikta(t, aralik('ay', 0))));
+  const tutar = new Map(GRUPLAR.map((g) => [g.id, g.gelir ? T.gelir : g.alt.reduce((a, id) => a + (T.kat[id] || 0), 0)]));
+  const en = Math.max(1, ...GRUPLAR.filter((g) => !g.gelir).map((g) => tutar.get(g.id)));
+  // Düğmesi olmayan türler (ör. Kira) toplamla farkı açıklasın
+  const olan = new Set(GRUPLAR.flatMap((g) => g.alt));
+  const disi = Object.entries(T.kat).filter(([id, v]) => !olan.has(id) && v >= 1).sort((x, y) => y[1] - x[1]);
+  const disiYazi = disi.length ? `<p class="grup-disi">Düğmesi olmayanlar: ${disi.slice(0, 3).map(([id, v]) => `${esc(kategori(id).ad)} ${tamPara(v)} ₺`).join(' · ')}${disi.length > 3 ? ` · ${disi.length - 3} tür daha` : ''}</p>` : '';
+  return `<div class="grup-izgara dolan">${GRUPLAR.map((g) => { const t = tutar.get(g.id); return `<button data-grup="${g.id}" class="${g.gelir ? 'gelir' : ''}" style="--r:${katRenk(g.alt[0])};--d:${g.gelir || !t ? 0 : Math.max(4, (t / en) * 100).toFixed(1)}%"><b>${g.ikon}</b><span>${esc(g.ad)}</span><small>${t ? `${g.gelir ? '+' : ''}${tamPara(t)} ₺` : '&nbsp;'}</small></button>`; }).join('')}</div>${disiYazi}`;
+}
+
 function ekleSayfa() {
   const E = S.ekle;
   const grup = GRUPLAR.find((g) => g.id === E.grup);
@@ -1111,7 +1151,7 @@ function ekleSayfa() {
   if (E.adim === 'grup') {
     const son = sonUrunler();
     return `
-    <div class="grup-izgara">${GRUPLAR.map((g) => `<button data-grup="${g.id}" style="--r:${katRenk(g.alt[0])}"><b>${g.ikon}</b><span>${esc(g.ad)}</span></button>`).join('')}</div>
+    ${anaTur() === 'yeni' ? grupDolu() : `<div class="grup-izgara">${GRUPLAR.map((g) => `<button data-grup="${g.id}" style="--r:${katRenk(g.alt[0])}"><b>${g.ikon}</b><span>${esc(g.ad)}</span></button>`).join('')}</div>`}
     ${son.length ? `<h2>Son Eklenenler</h2><div class="hizli-cipler">${son.map((t, i) => `<button data-son="${i}" style="--r:${katRenk(t.kategori)}">${kategori(t.kategori).ikon} ${esc(t.urun)} <small>${para(t.tutar)}</small></button>`).join('')}</div>` : ''}`;
   }
   if (E.adim === 'kat') {
@@ -2979,6 +3019,9 @@ function ayarSayfa() {
   <h2 class="ay-baslik">Görünüm</h2>
   <div class="sekmeler">${[['otomatik', 'Otomatik'], ['acik', 'Açık'], ['koyu', 'Koyu']].map(([id, ad]) => `<button data-tema="${id}" class="${temaAl() === id ? 'aktif' : ''}">${ad}</button>`).join('')}</div>
   <p class="ay-not">Otomatik, telefonunun ayarına uyar. Yalnız bu telefonda geçerli.</p>
+  <h2 class="ay-baslik">Ana Sayfa</h2>
+  <div class="sekmeler">${[['klasik', 'Klasik'], ['yeni', 'Yeni (deneme)']].map(([id, ad]) => `<button data-ana="${id}" class="${anaTur() === id ? 'aktif' : ''}">${ad}</button>`).join('')}</div>
+  <p class="ay-not">Yeni: ayın günleri çubuk olur, kategoriler harcadıkça dolar. Yalnız bu telefonda değişir.</p>
   <h2 class="ay-baslik">Hane</h2>
   <div class="liste">
     <div class="ay-satir">${ic('kisiler', '#14a564', 'Üyeler', '', `<span class="ay-sag">${(S.hane.members || []).map((u) => kisiRozet(u)).join('')}</span>`)}</div>
@@ -3046,6 +3089,7 @@ function butceUyar(katId, ekTutar) {
   return '';
 }
 function baglaAyar() {
+  app.querySelectorAll('[data-ana]').forEach((b) => (b.onclick = () => { try { localStorage.setItem('kg-ana', b.dataset.ana); } catch {} ciz(true); }));
   app.querySelectorAll('[data-tema]').forEach((b) => (b.onclick = () => { temaUygula(b.dataset.tema); ciz(true); }));
   $('#guncelle').onclick = () => guncelle(true);
   const link = `${location.origin}${location.pathname}?katil=${S.hid}`;
