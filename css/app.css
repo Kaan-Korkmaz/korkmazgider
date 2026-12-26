@@ -913,3 +913,42 @@ button.ay-satir:active, summary.ay-satir:active { background: var(--kart2); }
 .grup-izgara.dolan .gelir { box-shadow: inset 0 0 0 1.5px var(--gelir); } .grup-izgara.dolan .gelir small { color: var(--gelir); opacity: 1; }
 @media (max-height: 740px) { .ay-gunler { height: 54px; } .ay-top { font-size: 50px; } .grup-izgara.dolan button { min-height: 82px; padding: 7px 4px; } }
 .grup-disi { margin: 8px 2px 0; font-size: 13px; color: var(--soluk); }
+
+/* v2.29.0: kart ödemesi penceresi */
+.os-bas { display: flex; align-items: center; gap: 12px; } .os-bas h3 { margin: 0; } .os-bas small { color: var(--soluk); font-size: 14px; }
+.os h4 { margin: 18px 0 8px; font-size: 15px; font-weight: 700; }
+.os-tutar { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 6px; }
+.os-tutar button { min-height: 62px; padding: 8px 4px; border-radius: 12px; background: var(--kart2); border: 2px solid transparent; font-size: 13px; font-weight: 600; color: var(--soluk); }
+.os-tutar b { display: block; margin-top: 2px; font-size: 15px; color: var(--yazi); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.os-tutar .secili, .os-gun .secili { border-color: var(--ana); background: var(--ana-acik); color: var(--yazi); }
+.os > input { width: 100%; height: 52px; margin-top: 8px; padding: 0 14px; border-radius: 12px; border: 2px solid var(--ana); background: var(--kart2); font-size: 20px; font-weight: 700; }
+.os-liste { border-radius: 14px; background: var(--kart2); overflow: hidden; }
+.os-satir { width: 100%; display: flex; align-items: center; gap: 11px; min-height: 58px; padding: 8px 12px; text-align: left; } .os-satir + .os-satir { border-top: 1px solid var(--cizgi); }
+.os-satir.secili { background: var(--ana-acik); }
+.os-yuv { width: 22px; height: 22px; flex: none; border-radius: 50%; border: 2px solid var(--soluk); } .secili .os-yuv { border: 7px solid var(--ana); background: #fff; }
+.os-ad { flex: 1; min-width: 0; } .os-ad b, .os-sag b { display: block; font-size: 15px; } .os-ad small, .os-sag small { display: block; font-size: 12.5px; color: var(--soluk); }
+.os-sag { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.os-gun { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .os-gun button { min-height: 46px; border-radius: 12px; background: var(--kart2); border: 2px solid transparent; font-size: 15px; font-weight: 650; }
+.os-diger { margin-top: 14px; font-size: 14px; color: var(--soluk); } .os-diger summary { padding: 6px 0; cursor: pointer; } .os-diger label { display: flex; gap: 10px; align-items: center; padding: 4px 0; } .os-diger input { width: 22px; height: 22px; flex: none; }
+.os-sonuc { margin: 10px 0 12px; font-size: 15px; font-variant-numeric: tabular-nums; } .os-sonuc div + div { margin-top: 3px; } .os-sonuc em { font-style: normal; font-weight: 700; color: var(--uyari); }
+#os-kaydet.bekle { background: var(--kart2); color: var(--soluk); box-shadow: none; }
+.kd-dugme { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; } .kd-dugme .btn { padding-left: 8px; padding-right: 8px; font-size: 14.5px; } .kd-dugme .ana { grid-column: 1 / -1; font-size: 16px; }
+
+/* Yeni tasarım: bütün sayfalar (Ayarlar → Tasarım) */
+[data-tasarim="yeni"] { --r: 14px; }
+.yn-ust { padding: 4px 0 6px; } .yn-ust .ay-top { font-size: clamp(44px, 14.500vw, 62px); }
+.yn-serit { display: flex; gap: 2px; height: 26px; margin: 12px 0 10px; } .yn-serit > * { min-width: 3px; height: 100%; } .yn-serit > :first-child { border-radius: 7px 0 0 7px; } .yn-serit > :last-child { border-radius: 0 7px 7px 0; } .yn-serit > :only-child { border-radius: 7px; }
+.yn-alt { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 8px 0 10px; font-size: 15px; color: var(--soluk); font-variant-numeric: tabular-nums; } .yn-alt b:not(.gelir-y) { color: var(--yazi); }
+.yn-grafik { display: flex; gap: 2px; height: 130px; margin-top: 14px; padding-bottom: 20px; }
+.yn-grafik > div { position: relative; flex: 1; min-width: 0; display: flex; align-items: flex-end; border-bottom: 2px solid var(--cizgi); } .yn-grafik > .bugun { border-bottom: 4px solid var(--yazi); }
+.yn-grafik u { width: 100%; display: flex; flex-direction: column-reverse; text-decoration: none; } .yn-grafik s { display: block; min-height: 1px; }
+.yn-grafik span { position: absolute; top: calc(100% + 5px); left: 50%; transform: translateX(-50%); font-size: 11px; color: var(--soluk); white-space: nowrap; }
+[data-tasarim="yeni"] .gun-baslik { align-items: baseline; margin: 24px 2px 8px; font-size: 17px; color: var(--yazi); font-variant-numeric: tabular-nums; } [data-tasarim="yeni"] .gun-baslik span:last-child { font-size: 15px; }
+[data-tasarim="yeni"] .satir .kisi { padding: 0; background: none; color: var(--k1); font-size: 13px; font-weight: 700; } [data-tasarim="yeni"] .satir .kisi.k2 { color: var(--k2); } [data-tasarim="yeni"] .satir .kisi.ortak { color: var(--soluk); }
+[data-tasarim="yeni"] .satir .kisi::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 5px; background: currentColor; }
+[data-tasarim="yeni"] .satir .tutar.gider-y { color: var(--yazi); }
+[data-tasarim="yeni"] .ust h1 { font-size: 27px; letter-spacing: -.035em; }
+[data-tasarim="yeni"] .sekmeler { border-radius: 12px; } [data-tasarim="yeni"] .sekmeler button.aktif { background: var(--yazi); color: var(--bg); box-shadow: none; border-radius: 9px; }
+[data-tasarim="yeni"] .maas-btn { background: var(--ana-koyu); box-shadow: none; }
+[data-tasarim="yeni"] h2:not(.ay-baslik) { font-size: 19px; letter-spacing: -.02em; }
+.os-tutar b { white-space: nowrap; } @media (max-width: 350px) { .os-tutar b { font-size: 13.5px; } }
