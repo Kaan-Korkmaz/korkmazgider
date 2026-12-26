@@ -10,7 +10,7 @@ import {
 import { firebaseConfig } from './firebase-config.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, AKIS, grupBul, kategoriAyarUygula, kategoriAyarKopya, urunAnahtar, urunTekille, adetBul } from './parser.js';
 
-const SURUM = '2.24.0';
+const SURUM = '2.25.0';
 
 // ---------- Tema (gece modu) ----------
 function temaAl() { try { return localStorage.getItem('kg-tema') || 'otomatik'; } catch { return 'otomatik'; } }
@@ -2162,7 +2162,7 @@ function uyelikSayfa() {
     return `<div class="satir sub-satir" style="${s.aktif === false ? 'opacity:.5' : ''}">
       <button class="sub-ac" data-sub="${s.id}">${subLogo(s)}
         <span class="orta"><span class="baslik">${esc(s.ad)}</span>
-          <span class="detay">${s.aktif === false ? '<span>Durduruldu</span>' : yakin || odendi ? odemeDurum(s) : `<span>Her ayın ${ekli(s.gun)}</span>`}${kart ? `<span>· ${esc(kart.banka)}</span>` : ''}</span></span>
+          <span class="detay">${s.aktif === false ? '<span>Durduruldu</span>' : yakin || odendi ? odemeDurum(s) : `<span>Her ayın ${ekli(s.gun)}</span>`}${kart ? `<span>${esc(kart.banka)}</span>` : ''}</span></span>
         <span class="tutar">${para(s.tutar)}</span></button>
       ${yakin ? `<button class="sub-ode" data-sub-ode="${s.id}">Ödedim ✓</button>` : ''}
     </div>`;
@@ -2224,7 +2224,7 @@ function kartlarSayfa() {
   return `<div class="kartlar-akis">
   ${borclu.length ? `<div class="ozet ozet-kartlar">
     <div class="kutu"><div class="etiket">Toplam Borç</div><div class="deger gider-y">${para(borcTop)}</div></div>
-    <div class="kutu"><div class="etiket">Bu Ay En Az</div><div class="deger">${para(odemeTop)}</div>${faizTop ? `<div class="not">Aylık faiz yükü ~${para(faizTop)}</div>` : ''}</div>
+    <div class="kutu"><div class="etiket">Bu Ay En Az</div><div class="deger">${para(odemeTop)}</div>${faizTop ? `<div class="not">Aylık faiz yükü <span style="white-space:nowrap">~${para(faizTop)}</span></div>` : ''}</div>
   </div>` : ''}
   ${borclu.some((d) => borcluKart(d) && (d.kalan || 0) > 0) ? '<button class="btn ana tam maas-btn" data-sekme="maasplan">💰 Maaş Planı <small>maaş gelince neye ne kadar ödeyeyim?</small></button>' : ''}
   <div class="arac-satir"><button class="btn" data-sekme="kapanis">✅ Ay Sonu Kontrol</button><button class="btn" id="plan-ac">📉 Borç Planı</button></div>
