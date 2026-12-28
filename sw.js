@@ -1,8 +1,8 @@
 // Uygulama dosyalarını önbelleğe alır (çevrimdışı açılış). Veriler burada DEĞİL, Firebase'de.
 // Her güncellemede SURUM'ü artır; telefon açılışta yeni sürümü alır.
-const SURUM = 'kg-v70';
+const SURUM = 'kg-v71';
 const LOGO_ONBELLEK = 'kg-logolar';
-const DOSYALAR = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/parser.js', 'js/ses.js', 'js/firebase-config.js',
+const DOSYALAR = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/parser.js', 'js/gecis.js', 'js/ses.js', 'js/firebase-config.js',
   'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {

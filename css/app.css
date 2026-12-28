@@ -128,7 +128,11 @@ h2 small { font-weight: 500; color: var(--soluk); font-size: 13px; }
 /* Rapor */
 .sekmeler { display: flex; background: var(--kart2); border: 1px solid var(--cizgi); border-radius: 14px; padding: 3px; gap: 3px; }
 .sekmeler button { flex: 1; padding: 9px 0; border-radius: 11px; font-weight: 700; font-size: 14px; color: var(--soluk); }
-.sekmeler button.aktif { background: linear-gradient(160deg, var(--ana), var(--ana-koyu)); color: #fff; box-shadow: 0 3px 10px rgba(122,69,230,.3); }
+.sekmeler { isolation: isolate; }
+.sekmeler button { position: relative; }
+.sekmeler button.aktif { color: #fff; }
+/* Seçili zemin ayrı katman: js/gecis.js onu eski düğmeden yenisine kaydırır */
+.sekmeler button.aktif::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: linear-gradient(160deg, var(--ana), var(--ana-koyu)); box-shadow: 0 3px 10px rgba(122,69,230,.3); }
 .donem { display: flex; align-items: center; justify-content: space-between; margin: 12px 0; }
 .donem button { width: 40px; height: 40px; border-radius: 12px; background: var(--kart); border: 1px solid var(--cizgi); font-size: 18px; }
 .donem .ad { font-weight: 800; text-align: center; }
@@ -948,7 +952,18 @@ button.ay-satir:active, summary.ay-satir:active { background: var(--kart2); }
 [data-tasarim="yeni"] .satir .kisi::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 5px; background: currentColor; }
 [data-tasarim="yeni"] .satir .tutar.gider-y { color: var(--yazi); }
 [data-tasarim="yeni"] .ust h1 { font-size: 27px; letter-spacing: -.035em; }
-[data-tasarim="yeni"] .sekmeler { border-radius: 12px; } [data-tasarim="yeni"] .sekmeler button.aktif { background: var(--yazi); color: var(--bg); box-shadow: none; border-radius: 9px; }
+[data-tasarim="yeni"] .sekmeler { border-radius: 12px; } [data-tasarim="yeni"] .sekmeler button.aktif { color: var(--bg); border-radius: 9px; } [data-tasarim="yeni"] .sekmeler button.aktif::before { background: var(--yazi); box-shadow: none; }
 [data-tasarim="yeni"] .maas-btn { background: var(--ana-koyu); box-shadow: none; }
 [data-tasarim="yeni"] h2:not(.ay-baslik) { font-size: 19px; letter-spacing: -.02em; }
 .os-tutar b { white-space: nowrap; } @media (max-width: 350px) { .os-tutar b { font-size: 13.5px; } }
+
+/* ---------- Yumuşak geçişler (js/gecis.js) ---------- */
+.gecis-eski { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 5; }
+.gecis-eski * { animation: none !important; }
+/* Alt menüde seçili sekmenin çizgisi: sekme değişince yenisine kayar */
+.menu button { position: relative; }
+.menu button.aktif::before { content: ''; position: absolute; z-index: -1; top: -6px; left: calc(50% - 16px); width: 32px; height: 3px; border-radius: 0 0 3px 3px; background: var(--ana); }
+/* Basınca hafif küçülür, bırakınca yumuşakça geri gelir */
+:where(.btn, .sekmeler button, .segment button, .menu button, .ust-ikon, .geri-btn, .donem button, .ay-ozet, .ozet-serit, .uyari-serit, .not-kart, .al-tik, .yazar-gonder) { transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+:where(.btn, .sekmeler button, .segment button, .menu button, .ust-ikon, .geri-btn, .donem button, .ay-ozet, .ozet-serit, .uyari-serit, .not-kart, .al-tik, .yazar-gonder):active { transform: scale(.96); transition-duration: .05s; }
+@media (prefers-reduced-motion: reduce) { :where(.btn, .sekmeler button, .segment button, .menu button, .ust-ikon, .geri-btn, .donem button, .ay-ozet, .ozet-serit, .uyari-serit, .not-kart, .al-tik, .yazar-gonder):active { transform: none; } }

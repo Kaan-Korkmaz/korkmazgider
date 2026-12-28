@@ -8,9 +8,10 @@ import {
   deleteDoc, addDoc, collection, onSnapshot, serverTimestamp, arrayUnion, arrayRemove, increment, deleteField, runTransaction,
 } from 'https://www.gstatic.com/firebasejs/13.3.0/firebase-firestore.js';
 import { firebaseConfig } from './firebase-config.js';
+import { gecisliCiz, gecissiz } from './gecis.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, AKIS, grupBul, kategoriAyarUygula, kategoriAyarKopya, urunAnahtar, urunTekille, adetBul } from './parser.js';
 
-const SURUM = '2.29.0';
+const SURUM = '2.30.0';
 
 // ---------- Tema (gece modu) ----------
 function temaAl() { try { return localStorage.getItem('kg-tema') || 'otomatik'; } catch { return 'otomatik'; } }
@@ -514,6 +515,21 @@ function yaklasanlar(gunSayisi = 10) {
 function gunYazi(fark) { return fark < 0 ? `${-fark} gün gecikti` : fark === 0 ? 'Bugün ödenecek' : fark === 1 ? 'Yarın ödenecek' : `${fark} gün kaldı`; }
 
 // ---------- Çizim ----------
+// Ekranın geçişteki yeri: `sira` büyüyorsa yeni sayfa sağdan, küçülüyorsa soldan gelir.
+// `sabit`: aynı sayfanın içinde gezerken bu parçaya kadar olan üst bölüm yerinde kalır, yalnız altı kayar.
+let sonYer = null;
+function ekranYeri() {
+  const s = S.sekme, yer = (sira, alt = '', sabit = '') => ({ sayfa: s, ad: s + ':' + alt, sira, sabit });
+  if (s === 'notlar') { const l = S.notSekme === 'liste'; return yer(l ? 0.1 : 0, l, '.sekmeler'); }
+  if (s === 'kayitlar') return yer(1);
+  if (s === 'ana') return yer(2 + Math.max(0, ['grup', 'kat', 'tutar'].indexOf(S.ekle.adim)) / 10, S.ekle.adim);
+  if (s === 'rapor') { const { tur, kaydir } = S.rapor; return yer(3 + ['gun', 'hafta', 'ay', 'yil'].indexOf(tur) / 10 + kaydir * 1e-5, tur + kaydir, sonYer?.ad.startsWith('rapor:' + tur) ? '.donem' : '.sekmeler'); }
+  if (s === 'kartlar') { const u = S.cuzdan === 'uyelik'; return yer(u ? 4.1 : 4, u, '.sekmeler'); }
+  if (s === 'ayar') return yer(10);
+  if (s === 'transfer') return yer(12 + (S.tr?.adim || 1) / 10, S.tr?.adim || 1, '.ust');
+  if (s === 'claude') return yer(S.cnDuz ? 12.1 : 12, S.cnDuz ? 'duz' : '');
+  return yer(12);
+}
 function ciz(guncelleme = false) {
   if (!S.hane) return;
   if (S.sekme === 'sabit') S.sekme = 'kartlar';
@@ -532,7 +548,9 @@ function ciz(guncelleme = false) {
   const kayma = window.scrollY;
   const sayfalar = { ana: anaSayfa, kayitlar: kayitlarSayfa, rapor: raporSayfa, kartlar: cuzdanSayfa, notlar: notlarSayfa, kapanis: kapanisSayfa, ayar: ayarSayfa, kategoriler: kategorilerSayfa, transfer: transferSayfa, claude: claudeSayfa, butce: butceSayfa, maasplan: maasplanSayfa };
   const acikDetay = new Set([...app.querySelectorAll('details[open][data-ac]')].map((d) => d.dataset.ac));
-  app.innerHTML = `<div class="sayfa">${navigator.onLine ? '' : '<div class="cevrimdisi">Çevrimdışı — kayıtlar internet gelince gönderilecek</div>'}${sayfalar[S.sekme]()}</div>${menu()}`;
+  const yer = ekranYeri(), onceki = sonYer; sonYer = yer;
+  const yon = !onceki || onceki.ad === yer.ad ? 0 : Math.sign(yer.sira - onceki.sira);
+  gecisliCiz(app, () => { app.innerHTML = `<div class="sayfa">${navigator.onLine ? '' : '<div class="cevrimdisi">Çevrimdışı — kayıtlar internet gelince gönderilecek</div>'}${sayfalar[S.sekme]()}</div>${menu()}`; }, yon, onceki?.sayfa === yer.sayfa ? yer.sabit : '');
   if (acikDetay.size) app.querySelectorAll('details[data-ac]').forEach((d) => { if (acikDetay.has(d.dataset.ac)) d.open = true; });
   baglaGenel();
   if (S.sekme === 'ana') { if (S.ekle.adim === 'grup') baglaAna(yazi, odak); baglaEkle(); }
@@ -3245,7 +3263,7 @@ function geriHedef() {
     setTimeout(() => {
       temizle(liste);
       if (sh) $('#sheet-arka').style.transition = '';
-      h();
+      gecissiz(h); // parmakla çekişin kendi animasyonu var
       if (sh) return;
       const yeni = [...(app.querySelector('.sayfa')?.children || [])];
       yeni.forEach((el) => { el.style.transition = 'none'; el.style.transform = 'translate3d(-28%,0,0)'; el.style.opacity = '.6'; });
