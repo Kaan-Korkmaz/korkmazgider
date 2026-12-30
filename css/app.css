@@ -967,3 +967,7 @@ button.ay-satir:active, summary.ay-satir:active { background: var(--kart2); }
 :where(.btn, .sekmeler button, .segment button, .menu button, .ust-ikon, .geri-btn, .donem button, .ay-ozet, .ozet-serit, .uyari-serit, .not-kart, .al-tik, .yazar-gonder) { transition: transform .3s cubic-bezier(.2,.8,.2,1); }
 :where(.btn, .sekmeler button, .segment button, .menu button, .ust-ikon, .geri-btn, .donem button, .ay-ozet, .ozet-serit, .uyari-serit, .not-kart, .al-tik, .yazar-gonder):active { transform: scale(.96); transition-duration: .05s; }
 @media (prefers-reduced-motion: reduce) { :where(.btn, .sekmeler button, .segment button, .menu button, .ust-ikon, .geri-btn, .donem button, .ay-ozet, .ozet-serit, .uyari-serit, .not-kart, .al-tik, .yazar-gonder):active { transform: none; } }
+/* Zorunlu bildirim sorusu */
+#bildirim-sor{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(12,8,24,.72);touch-action:none}
+#bildirim-sor .bs-ic{width:100%;max-width:360px;padding:28px 22px 22px;border-radius:26px;background:var(--kart);text-align:center}
+#bildirim-sor img{border-radius:18px}#bildirim-sor h2{display:block;text-align:center;margin:14px 0 8px;font-size:22px}#bildirim-sor p{margin:0 0 20px;font-size:16px;line-height:1.5}

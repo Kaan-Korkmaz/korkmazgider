@@ -11,7 +11,7 @@ import { firebaseConfig } from './firebase-config.js';
 import { gecisliCiz, gecissiz } from './gecis.js';
 import { cumleCoz, GIDER_KATEGORI, GELIR_KATEGORI, kategori, ymd, katRenk, GRUPLAR, URUNLER, AKIS, grupBul, kategoriAyarUygula, kategoriAyarKopya, urunAnahtar, urunTekille, adetBul } from './parser.js';
 
-const SURUM = '2.31.0';
+const SURUM = '2.32.0';
 
 // ---------- Tema (gece modu) ----------
 function temaAl() { try { return localStorage.getItem('kg-tema') || 'otomatik'; } catch { return 'otomatik'; } }
@@ -416,7 +416,7 @@ async function baslat(user) {
   } catch (e) {
     S.profil = { ad: user.displayName || 'Ben', hid: localStorage.getItem('kg-hid') };
   }
-  if (S.profil.hid) { localStorage.setItem('kg-hid', S.profil.hid); haneyeBaglan(S.profil.hid); setTimeout(bildirimBasla, 5000); } else haneEkrani();
+  if (S.profil.hid) { localStorage.setItem('kg-hid', S.profil.hid); haneyeBaglan(S.profil.hid); setTimeout(bildirimBasla, 1200); } else haneEkrani();
 }
 
 const katil = new URLSearchParams(location.search).get('katil');
@@ -439,8 +439,7 @@ onAuthStateChanged(auth, (u) => {
 
 // ---------- Bildirim: harcama/gelir eklenince ikinizin telefonuna da gider ----------
 const bildirimDestegi = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
-const bildirimKapali = () => { try { return localStorage.getItem('kg-bildirim') === 'kapali'; } catch { return false; } };
-const bildirimAcik = () => bildirimDestegi() && Notification.permission === 'granted' && !bildirimKapali();
+const bildirimAcik = () => bildirimDestegi() && Notification.permission === 'granted';
 async function bildirimNo(uc) { const o = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(uc))); return 'c' + [...o.slice(0, 10)].map((x) => x.toString(16).padStart(2, '0')).join(''); }
 async function bildirimAbone(dene) {
   const anahtar = S.profil?.bildirimAnahtar || (await getDoc(doc(db, 'users', S.user.uid))).data()?.bildirimAnahtar;
@@ -455,29 +454,41 @@ async function bildirimAbone(dene) {
   const ad = /iPhone|iPad/.test(navigator.userAgent) ? 'iPhone' : /Android/.test(navigator.userAgent) ? 'Android' : 'Bilgisayar';
   await setDoc(doc(db, 'users', S.user.uid), { bildirim: { [no]: { abonelik, ad, zaman: serverTimestamp(), ...(dene ? { dene: true } : {}) } } }, { merge: true });
 }
-// İzin penceresi yalnız dokunuşla açılır (iPhone kuralı): ilk iş izin istenir.
+// İzin penceresi yalnız dokunuşla açılır (iPhone kuralı): ilk iş izin istenir. Dönen: açıldı mı
 async function bildirimAc() {
+  let oldu = false;
   try {
-    if (await Notification.requestPermission() !== 'granted') { toast('İzin verilmedi. Telefon ayarlarından Korkmazgider için bildirimi açabilirsin.', null, null, 5000); return; }
-    try { localStorage.removeItem('kg-bildirim'); } catch {}
-    await bildirimAbone(true); toast('Bildirimler açıldı, birazdan deneme bildirimi gelir', null, null, 4000);
-  } catch (e) { console.warn('bildirim', e); toast(e.message?.startsWith('Bildirim') ? e.message : 'Bildirim açılamadı, tekrar dene', null, null, 4000); }
+    if (await Notification.requestPermission() === 'granted') { await bildirimAbone(true); oldu = true; toast('Bildirimler açıldı, birazdan deneme bildirimi gelir', null, null, 4000); }
+  } catch (e) { console.warn('bildirim', e); toast(e.message?.startsWith('Bildirim') ? e.message : 'Bildirim açılamadı, sonra tekrar sorulacak', null, null, 4000); }
   if (S.sekme === 'ayar' && S.hane) ciz(true);
+  return oldu;
 }
-async function bildirimKapat() {
-  try { localStorage.setItem('kg-bildirim', 'kapali'); } catch {}
-  ciz(true); toast('Bu telefonda bildirimler kapandı');
-  const a = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
-  if (a) { yaz(updateDoc(doc(db, 'users', S.user.uid), { [`bildirim.${await bildirimNo(a.endpoint)}`]: deleteField() })); await a.unsubscribe(); }
+// Telefonda bildirim zorunlu (Kaan 2026-12-30): açılana kadar her girişte ekranı kaplayan soru çıkar.
+// Telefon izni reddettiyse uygulama yeniden soramaz: ayar yolu gösterilir ve geçilebilir, kimse dışarıda kalmaz.
+function bildirimSor() {
+  $('#bildirim-sor')?.remove();
+  if (!bildirimDestegi() || bildirimAcik() || !S.user) return;
+  const ret = Notification.permission === 'denied', k = document.createElement('div');
+  k.id = 'bildirim-sor'; k.setAttribute('role', 'dialog'); k.setAttribute('aria-modal', 'true');
+  k.innerHTML = `<div class="bs-ic"><img src="icons/icon-192.png" alt="" width="76" height="76"><h2>Bildirimleri aç</h2>
+    <p>${ret ? 'Bu telefonda Korkmazgider bildirimlerine izin verilmemiş. Telefonun Ayarlar uygulamasında Bildirimler bölümüne gir, listeden bu uygulamayı seç ve izin ver.' : 'Biriniz harcama ya da gelir ekleyince ikinizin telefonuna da haber gelir. Açılan pencerede İzin Ver\'e bas.'}</p>
+    <button class="btn ana tam">${ret ? 'Tamam' : 'Bildirimi Aç'}</button></div>`;
+  document.body.append(k);
+  const b = $('button', k); b.focus();
+  b.onclick = async () => {
+    if (ret) { k.remove(); return; }
+    b.disabled = true;
+    const oldu = await bildirimAc();
+    if (!oldu && Notification.permission === 'denied') bildirimSor(); else if (!oldu && Notification.permission === 'default') b.disabled = false; else k.remove(); // izin var ama kayıt olamadıysa sonraki girişte kendisi dener
+  };
 }
-// Açılışta: izin varsa abonelik sessizce tazelenir; hiç sorulmadıysa en çok üç kez hatırlatılır.
+const telefonda = () => matchMedia('(pointer: coarse)').matches;
 function bildirimBasla() {
   if (!bildirimDestegi() || !S.hid) return;
-  if (bildirimAcik()) { bildirimAbone(false).catch((e) => console.warn('bildirim', e)); return; }
-  if (Notification.permission !== 'default') return;
-  let n = 0; try { n = Number(localStorage.getItem('kg-bildirim-soru')) || 0; if (n < 3) localStorage.setItem('kg-bildirim-soru', n + 1); } catch {}
-  if (n < 3) toast('Harcama ve gelir eklenince haber vereyim mi?', 'Bildirimi Aç', bildirimAc, 12000);
+  if (bildirimAcik()) bildirimAbone(false).catch((e) => console.warn('bildirim', e)); else if (telefonda()) bildirimSor();
 }
+// Uygulama arkadan öne gelince de bakılır; ayarlardan izin verildiyse soru kapanır.
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.hane && (!bildirimAcik() || $('#bildirim-sor'))) { $('#bildirim-sor')?.remove(); bildirimBasla(); } });
 
 // ---------- Hesaplamalar ----------
 function aralik(tur, kaydir) {
@@ -3159,7 +3170,7 @@ function ayarSayfa() {
       <div class="ay-dgm"><button class="btn kucuk ana" id="paylas">Davet Linkini Gönder</button><button class="btn kucuk" id="kopyala">Kodu Kopyala</button></div></div>`}
   </div>
   <h2 class="ay-baslik">Bildirimler</h2>
-  <div class="liste"><button class="ay-satir" id="bildirim">${ic('telefon', '#e08a1e', 'Harcama ve gelir bildirimi', !bildirimDestegi() ? "Önce uygulamayı ana ekrana ekle, oradan aç" : Notification.permission === 'denied' ? 'Telefon ayarlarından izin ver' : 'Biriniz ekleyince ikinize de gelir', `<span class="rozet ${bildirimAcik() ? 'tamam' : 'uyari'}">${bildirimAcik() ? 'Açık' : 'Kapalı'}</span>${ok}`)}</button></div>
+  <div class="liste"><button class="ay-satir" id="bildirim">${ic('telefon', '#e08a1e', 'Harcama ve gelir bildirimi', !bildirimDestegi() ? "Önce uygulamayı ana ekrana ekle, oradan aç" : Notification.permission === 'denied' ? 'Telefon ayarlarından izin ver' : bildirimAcik() ? 'Dokununca deneme bildirimi gelir' : 'Biriniz ekleyince ikinize de gelir', `<span class="rozet ${bildirimAcik() ? 'tamam' : 'uyari'}">${bildirimAcik() ? 'Açık' : 'Kapalı'}</span>${ok}`)}</button></div>
   <h2 class="ay-baslik">Sesli Giriş</h2>
   <details class="liste ay-ac" ${anahtar ? '' : 'open'}><summary class="ay-satir">${ic('mik', '#e5484d', 'Konuşarak kayıt ekle', '', `<span class="rozet ${anahtar ? 'tamam' : 'uyari'}">${anahtar ? 'Açık' : 'Kurulmadı'}</span>${ok}`)}</summary>
     <div class="ay-ic"><p>Google AI Studio'dan ücretsiz bir Gemini anahtarı al, buraya yapıştır. Bir kez yeter, eşinin telefonunda da çalışır.</p>
@@ -3223,7 +3234,7 @@ function baglaAyar() {
   app.querySelectorAll('[data-ana]').forEach((b) => (b.onclick = () => { try { localStorage.setItem('kg-ana', b.dataset.ana); } catch {} tasarimUygula(); ciz(true); }));
   app.querySelectorAll('[data-tema]').forEach((b) => (b.onclick = () => { temaUygula(b.dataset.tema); ciz(true); }));
   $('#guncelle').onclick = () => guncelle(true);
-  $('#bildirim').onclick = () => { if (!bildirimDestegi()) toast("Safari'de Paylaş, sonra Ana Ekrana Ekle. Uygulamayı oradan aç.", null, null, 5000); else if (bildirimAcik()) bildirimKapat().catch((e) => console.warn('bildirim', e)); else bildirimAc(); };
+  $('#bildirim').onclick = () => { if (!bildirimDestegi()) toast("Safari'de Paylaş, sonra Ana Ekrana Ekle. Uygulamayı oradan aç.", null, null, 5000); else if (Notification.permission === 'denied') bildirimSor(); else bildirimAc(); };
   const link = `${location.origin}${location.pathname}?katil=${S.hid}`;
   $('#paylas')?.addEventListener('click', async () => {
     const metin = `KorkmazGider'e katıl: ${link}`;
